@@ -7,7 +7,6 @@ import { OctaveSwitch, RackKeys } from "../RackKeys";
 import {
   applySplitJob,
   ASSIGN_KNOB_COUNT,
-  assignKnobsOf,
   type AssignSet,
   pressAssign,
   assignStartsOf,
@@ -20,7 +19,10 @@ import {
   newSplitJob,
   noteName,
   PERFORMANCES,
-  partControls,
+  knobDisplay,
+  knobsAtSuperKnob,
+  linkedControls,
+  linkedKnobsOf,
   partsForNote,
   pressKnobPosition,
   pressPartSelect,
@@ -103,9 +105,14 @@ export function ModxPage({ active }: { active: boolean }) {
   const [levels, setLevels] = useState<number[]>(() => perf.parts.map((p) => p.level));
   const [mutes, setMutes] = useState<boolean[]>(() => perf.parts.map(() => false));
   const [knob, setKnob] = useState(perf.knobStart);
-  // Knobs 1–8 (Assign knobs): what each moves and where each is now.
-  const assigns = assignKnobsOf(perf);
-  const [assignValues, setAssignValues] = useState<number[]>(() => assignStartsOf(assignKnobsOf(perf)));
+  // Knobs 1–8 (Assign knobs): what each moves and where each is now. The Super Knob turns the
+  // knobs with Super Knob Link On (S8g2, linkedKnobsOf); it reaches the sound only through them.
+  const assigns = linkedKnobsOf(perf);
+  const [assignValues, setAssignValues] = useState<number[]>(() => assignStartsOf(linkedKnobsOf(perf)));
+  const setSuperKnob = (v: number) => {
+    setKnob(v);
+    setAssignValues((a) => knobsAtSuperKnob(assigns, v, a));
+  };
   const [knobBank, setKnobBank] = useState<AssignSet>(0);
   const [knobFocus, setKnobFocus] = useState(0);
   const [knobPositions, setKnobPositions] = useState<number[]>(() => KNOB_POSITION_DEFAULTS.slice());
@@ -178,7 +185,7 @@ export function ModxPage({ active }: { active: boolean }) {
     const e = engine.current;
     if (!e || loadedFor.current !== perfIndex) return;
     perf.parts.forEach((_, i) => {
-      const c = partControls(perf, i, levels[i] ?? 0, knob, assignKnobsOf(perf), assignValues);
+      const c = linkedControls(perf, i, levels[i] ?? 0, linkedKnobsOf(perf), assignValues);
       e.setLevel(i, mutes[i] ? 0 : c.level);
       if (c.cutoff !== undefined) e.setCutoff(i, c.cutoff);
       if (c.bright !== undefined) e.setBright(i, c.bright);
@@ -193,7 +200,7 @@ export function ModxPage({ active }: { active: boolean }) {
     setLevels(p.parts.map((x) => x.level));
     setMutes(p.parts.map(() => false));
     setKnob(p.knobStart);
-    setAssignValues(assignStartsOf(assignKnobsOf(p)));
+    setAssignValues(assignStartsOf(linkedKnobsOf(p)));
     setKnobPositions(KNOB_POSITION_DEFAULTS.slice());
     setScenes(scenesOf(p));
     setScene(0);
@@ -271,7 +278,7 @@ export function ModxPage({ active }: { active: boolean }) {
       const r = handleCc(learnRef.current, cc, value);
       if (r.state !== learnRef.current) setLearn(r.state);
       for (const { target, value: v } of r.set) {
-        if (target === "super") setKnob(v);
+        if (target === "super") setSuperKnob(v);
         else if (target === "scene") recallSceneAt(sceneFromCc(value));
         else if (target.startsWith("knob")) {
           const n = Number(target.slice(4)) - 1;
@@ -308,7 +315,7 @@ export function ModxPage({ active }: { active: boolean }) {
     if (!s) return;
     setLevels((l) => l.map((v, p) => s.levels[p] ?? v));
     setMutes((m) => m.map((v, p) => s.mutes[p] ?? v));
-    setKnob(s.knob);
+    setSuperKnob(s.knob);
   };
   const recallScene = (i: number) => {
     applyScenePress(i, shift);
@@ -324,7 +331,7 @@ export function ModxPage({ active }: { active: boolean }) {
     const r = pressKnobPosition(knobPositions, i, shift, knob);
     setKnobPositions(r.positions);
     setShift(false);
-    if (r.recall !== null) setKnob(r.recall);
+    if (r.recall !== null) setSuperKnob(r.recall);
   };
 
   // [SHIFT] + [PART SELECT] turns the selected Part's MUTE on or off (Quick Guide p. 25).
@@ -420,7 +427,7 @@ export function ModxPage({ active }: { active: boolean }) {
                     <SimKnob
                       name={MODX_LABELS.assignKnob(n + 1, k.name)}
                       label={`Knob ${n + 1} ${k.name}`}
-                      hint={k.targets.length ? `${Math.round((assignValues[n] ?? k.start) * 100)}` : "—"}
+                      hint={k.targets.length ? `${knobDisplay(assignValues[n] ?? k.start)}${k.link ? " SK" : ""}` : "—"}
                       value={assignValues[n] ?? k.start}
                       onChange={(v) => setAssignValues((a) => a.map((x, i) => (i === n ? v : x)))}
                     />
@@ -440,7 +447,7 @@ export function ModxPage({ active }: { active: boolean }) {
           <div className="rack-panel col-span-6 items-center md:col-span-2">
             <p className="rack-title self-stretch">SUPER KNOB</p>
             <div className="sim-superknob">
-              <SimKnob name={MODX_LABELS.superKnob} label="SUPER" hint={`${Math.round(knob * 100)}`} value={knob} onChange={setKnob} />
+              <SimKnob name={MODX_LABELS.superKnob} label="SUPER" hint={`${knobDisplay(knob)}`} value={knob} onChange={setSuperKnob} />
             </div>
             <div className="flex items-center gap-1">
               {learnButton("super", "Super Knob")}

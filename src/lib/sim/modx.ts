@@ -9,6 +9,7 @@
  */
 
 import { FM_PATCHES, type FmPatch } from "./fmx.ts";
+import { fromUnit, knobValueAt, SUPER_KNOB_MAX, type SuperKnobRange, toUnit } from "./superknob.ts";
 
 export type Engine = "AWM2" | "AN-X" | "FM-X";
 
@@ -272,6 +273,8 @@ export interface AssignKnob {
   targets: KnobAssign[];
   /** Position the knob starts at; at this position the Performance sounds as written. */
   start: number;
+  /** Super Knob Link with Value Left / Mid / Right (Operation Manual p. 86); missing = Link Off. */
+  link?: SuperKnobRange;
 }
 
 const EMPTY_KNOB: AssignKnob = { name: "—", targets: [], start: 0.5 };
@@ -326,6 +329,7 @@ export function partControls(
     if (a.param === "level") level *= clamp01(morph(a, knob));
     else if (a.param === "cutoff") cutoff = clamp01(morph(a, knob));
   }
+  // Knob cutoff moves are added up first and clamped once, so the order of the knobs does not matter.
   assigns.forEach((k, n) => {
     const value = assignValues[n] ?? k.start;
     for (const a of k.targets) {
@@ -333,11 +337,58 @@ export function partControls(
       if (a.param === "level") level *= clamp01(morph(a, value));
       else if (a.param === "bright") {
         if (bright !== undefined) bright *= clamp01(morph(a, value));
-      } else if (cutoff !== undefined) cutoff = clamp01(cutoff + morph(a, value));
+      } else if (cutoff !== undefined) cutoff = cutoff + morph(a, value);
     }
   });
+  if (cutoff !== undefined) cutoff = clamp01(cutoff);
   return bright === undefined ? { level, cutoff } : { level, cutoff, bright };
 }
+
+/**
+ * S8g2: the Super Knob turns Knobs 1–8 (Quick Guide p. 23: "multiple parameters (Assign 1–8)
+ * assigned to knobs 1–4 (5–8)"; Operation Manual Ja pp. 85–86: Super Knob Link, Value Left / Mid /
+ * Right, sources in docs/SIMULATOR.md). The store's own Super Knob settings of each Performance
+ * move onto Knob 5 LEVEL (level targets) and Knob 6 SWEEP (AN-X cutoff targets), each with Super
+ * Knob Link On, Value Left 0 and Value Right 1023, Mid Position Off. Knobs 1–3 keep Link Off. The
+ * straight line between Left and Right is the store's reading (superknob.ts). A Super Knob cutoff
+ * that set the cutoff becomes a move from the part's own cutoff, so the sound is the same.
+ */
+export const SUPER_LINK: SuperKnobRange = { link: true, left: 0, mid: 512, right: SUPER_KNOB_MAX };
+/** Mid Position of the store's Performances: Off. */
+export const SUPER_MID_POSITION = null;
+
+/** A Super Knob position 0..1 as the 0..1 position of one linked knob. */
+const linkedAt = (range: SuperKnobRange, superKnob: number, current: number) =>
+  toUnit(knobValueAt(range, fromUnit(superKnob), SUPER_MID_POSITION, fromUnit(current)));
+
+export function linkedKnobsOf(perf: Performance): AssignKnob[] {
+  const out = assignKnobsOf(perf).slice();
+  const level = perf.knob.filter((a) => a.param === "level" && a.part < MAX_PARTS);
+  const sweep = perf.knob.flatMap((a) => {
+    const base = perf.parts[a.part]?.an?.cutoff;
+    return a.param === "cutoff" && a.part < MAX_PARTS && base !== undefined ? [{ ...a, from: a.from - base, to: a.to - base }] : [];
+  });
+  const knob = (name: string, targets: KnobAssign[]): AssignKnob => ({
+    name,
+    targets,
+    link: SUPER_LINK,
+    start: linkedAt(SUPER_LINK, perf.knobStart, 0),
+  });
+  if (level.length > 0) out[4] = knob("LEVEL", level);
+  if (sweep.length > 0) out[5] = knob("SWEEP", sweep);
+  return out;
+}
+
+/** Knob positions after the Super Knob moves to `superKnob` (0..1); knobs with Link Off stay where they are. */
+export const knobsAtSuperKnob = (knobs: readonly AssignKnob[], superKnob: number, values: readonly number[]) =>
+  knobs.map((k, i) => (k.link ? linkedAt(k.link, superKnob, values[i] ?? k.start) : (values[i] ?? k.start)));
+
+/** A part's level and cutoff when the Super Knob works only through the linked knobs of `linkedKnobsOf`. */
+export const linkedControls = (perf: Performance, index: number, fader: number, knobs: readonly AssignKnob[], values: readonly number[]) =>
+  partControls({ ...perf, knob: [] }, index, fader, 0, knobs, values);
+
+/** 0..1 knob position as the 0–1023 value the keyboard shows (Operation Manual p. 86). */
+export const knobDisplay = (unit: number) => fromUnit(unit);
 
 /** Default scenes: Scene 1 is the Performance as written; the others are filled from the knob positions. */
 export function scenesOf(perf: Performance): Scene[] {

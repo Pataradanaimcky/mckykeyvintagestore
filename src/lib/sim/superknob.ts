@@ -1,5 +1,5 @@
 /**
- * MODX M Super Knob → Assignable Knobs 1–8 (SIMULATOR.md S8g). Pure logic, not on a page yet.
+ * MODX M Super Knob → Assignable Knobs 1–8 (SIMULATOR.md S8g). Used by the MODX M page through linkedKnobsOf in modx.ts (S8g2).
  *
  * Facts from Yamaha's MODX M Operation Manual, Japanese edition B0, pp. 85–86
  * ([PERFORMANCE (HOME)] → Motion Control → Super Knob), sources in docs/SIMULATOR.md:
