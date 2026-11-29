@@ -9,9 +9,9 @@ import {
   recordedNotes,
   releaseSteps,
   smplrMatchedPeak,
-  soundfontUrl,
+  sampleFileUrls,
   attackSteps,
-  fetchSampleFile,
+  fetchFirstSampleFile,
   VoicePool,
   type Adsr,
   type EnvStep,
@@ -72,9 +72,9 @@ export class SamplePart implements SampleVoice {
     this.env = env;
   }
 
-  /** Fetches and decodes every recorded note; throws when none could be decoded. */
+  /** Fetches (site's trimmed copy first, S17, then the full file on gleitz.github.io) and decodes every recorded note; throws when none could be decoded. */
   async load(instrument: string, kit = "FluidR3_GM") {
-    const file = await fetchSampleFile(soundfontUrl(instrument, browserFormat(), kit), (url) => fetch(url));
+    const file = await fetchFirstSampleFile(sampleFileUrls(instrument, browserFormat(), kit), (url) => fetch(url));
     await Promise.allSettled(
       recordedNotes(file).map(async ({ midi, name }) => {
         const buf = await this.ctx.decodeAudioData(base64ToBuffer(base64Body(file[name])));

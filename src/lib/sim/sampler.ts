@@ -255,6 +255,77 @@ export function soundfontUrl(instrument: string, format: "ogg" | "mp3", kit = "F
   return `https://gleitz.github.io/midi-js-soundfonts/${kit}/${instrument}-${format}.js`;
 }
 
+/**
+ * FluidR3_GM instruments the site serves itself from `public/samples/fluidr3/` (S17, PM decision
+ * 2026-11-29, S17c): every `gm` the MODX M and FANTOM-0 simulator presets use. The files are trimmed
+ * copies (see `trimMidiJs`), CC BY 3.0, credited in README.md.
+ */
+export const SITE_SAMPLE_INSTRUMENTS: readonly string[] = [
+  "acoustic_bass",
+  "acoustic_grand_piano",
+  "brass_section",
+  "cello",
+  "choir_aahs",
+  "drawbar_organ",
+  "electric_bass_finger",
+  "electric_piano_1",
+  "orchestral_harp",
+  "pizzicato_strings",
+  "rock_organ",
+  "string_ensemble_1",
+  "trombone",
+  "vibraphone",
+];
+
+/** Recorded-note step of the site's trimmed copies: every 4th semitone (S17c). */
+export const SITE_SAMPLE_STEP = 4;
+
+/** The site's own trimmed copy of a FluidR3_GM file. */
+export function siteSoundfontUrl(instrument: string, format: "ogg" | "mp3"): string {
+  if (!SITE_SAMPLE_INSTRUMENTS.includes(instrument)) throw new Error("not served by the site");
+  return `/samples/fluidr3/${instrument}-${format}.js`;
+}
+
+/**
+ * Where the store's sample voice looks for a file, in order (S17): the site's trimmed copy when it
+ * has one, then the full file on gleitz.github.io, so a missing site file still plays.
+ */
+export function sampleFileUrls(instrument: string, format: "ogg" | "mp3", kit = "FluidR3_GM"): string[] {
+  const host = soundfontUrl(instrument, format, kit);
+  return kit === "FluidR3_GM" && SITE_SAMPLE_INSTRUMENTS.includes(instrument) ? [siteSoundfontUrl(instrument, format), host] : [host];
+}
+
+/**
+ * Recorded notes kept in a trimmed copy (S17c): every MIDI note divisible by `step` (so every C is
+ * kept), plus the lowest and highest recording, so the ends of the range are still covered.
+ */
+export function keptNotes(midis: readonly number[], step = SITE_SAMPLE_STEP): number[] {
+  if (!Number.isInteger(step) || step < 1) throw new Error("bad step");
+  const sorted = [...new Set(midis)].sort((a, b) => a - b);
+  if (!sorted.length) return [];
+  const lo = sorted[0];
+  const hi = sorted[sorted.length - 1];
+  return sorted.filter((m) => m === lo || m === hi || m % step === 0);
+}
+
+/**
+ * A trimmed copy of a midi-js soundfont file with only `keptNotes` (same format, same data URLs,
+ * nothing re-encoded), for the site's `public/samples/fluidr3/` (scripts/trim-fluidr3.ts).
+ */
+export function trimMidiJs(source: string, step = SITE_SAMPLE_STEP): string {
+  const header = /MIDI\.Soundfont\.([A-Za-z0-9_]+)\s*=/.exec(source);
+  if (!header) throw new Error("not a midi-js soundfont file");
+  const file = parseMidiJs(source);
+  const notes = recordedNotes(file);
+  const keep = new Set(keptNotes(notes.map((n) => n.midi), step));
+  const lines = notes.filter((n) => keep.has(n.midi)).map((n) => `${JSON.stringify(n.name)}: ${JSON.stringify(file[n.name])}`);
+  return (
+    "if (typeof(MIDI) === 'undefined') var MIDI = {};\n" +
+    "if (typeof(MIDI.Soundfont) === 'undefined') MIDI.Soundfont = {};\n" +
+    `MIDI.Soundfont.${header[1]} = {\n${lines.join(",\n")}\n}\n`
+  );
+}
+
 /** The part of `fetch` the sample loader uses, so tests can pass a mocked one. */
 export type FetchText = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
@@ -266,6 +337,24 @@ export async function fetchSampleFile(url: string, fetchText: FetchText): Promis
   const res = await fetchText(url);
   if (!res.ok) throw new Error(`sample file ${res.status}`);
   return parseMidiJs(await res.text());
+}
+
+/**
+ * Tries `urls` in order and returns the first file that loads and reads (S17: site copy, then host).
+ * Throws the last error when none does; nothing is remembered, so a retry asks again from the first.
+ */
+export async function fetchFirstSampleFile(urls: readonly string[], fetchText: FetchText): Promise<Record<string, string>> {
+  let last: unknown = new Error("no sample url");
+  for (const url of urls) {
+    try {
+      const file = await fetchSampleFile(url, fetchText);
+      if (recordedNotes(file).length) return file;
+      last = new Error("sample file has no notes");
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
 }
 
 /** Which load states show the "โหลดเสียงอีกครั้ง" button on the simulator pages (S2f): only a failed one. */

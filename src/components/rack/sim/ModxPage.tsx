@@ -840,7 +840,7 @@ export function ModxPage({ active }: { active: boolean }) {
 
       <p className="text-sm text-muted">
         <b className="text-ink">จำลองการทำงานแบบ MODX M · ไม่ใช่เสียงจริงของเครื่อง</b> เสียงทั้งหมดเป็นของร้าน: ส่วน AWM2 ใช้แซมเปิลเปิด FluidR3_GM
-        (CC BY 3.0) ส่วน AN-X ใช้ซินธ์อนาล็อกที่ร้านเขียนเอง ส่วน FM-X ใช้ FM 8 operator ที่ร้านเขียนเอง (ไม่ใช่ algorithm ของ Yamaha) MODX เป็นเครื่องหมายการค้าของ Yamaha Corporation ร้านไม่ได้เกี่ยวข้องกับ Yamaha
+        ของ Frank Wen (CC BY 3.0) ฉบับที่ร้านตัดให้เล็กลง (เก็บไว้ทุก 4 โน้ต) ส่วน AN-X ใช้ซินธ์อนาล็อกที่ร้านเขียนเอง ส่วน FM-X ใช้ FM 8 operator ที่ร้านเขียนเอง (ไม่ใช่ algorithm ของ Yamaha) MODX เป็นเครื่องหมายการค้าของ Yamaha Corporation ร้านไม่ได้เกี่ยวข้องกับ Yamaha
       </p>
       <p className="text-sm">
         <Link href={packsHref("modx-m") ?? "/packs"} className="font-semibold text-ink underline underline-offset-2">
