@@ -43,7 +43,7 @@ function base64ToBuffer(b64: string): ArrayBuffer {
   return bytes.buffer;
 }
 
-function browserFormat(): "ogg" | "mp3" {
+export function browserFormat(): "ogg" | "mp3" {
   if (typeof document === "undefined") return "mp3";
   const ua = navigator.userAgent;
   const safari = ua.includes("Safari") && !ua.includes("Chrome") && !ua.includes("Chromium");

@@ -192,7 +192,7 @@ export function Organizer({ packs = [] }: { packs?: DemoPackInfo[] }) {
   const [gmState, setGmState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const soundOf = (item: Item) => getSound(item.sound ?? guessSound(item.name));
   const auditionGm = async (item: Item) => {
-    gm.current ??= new GmPreview();
+    gm.current ??= new GmPreview({ siteCopies: true });
     setGmState("loading");
     try {
       if (item.clip) await gm.current.clip(item.clip);
@@ -337,7 +337,7 @@ export function Organizer({ packs = [] }: { packs?: DemoPackInfo[] }) {
   const noteOn = async (note: number) => {
     setHeld((h) => new Set(h).add(note));
     if (pickedItem && !pickedPatch) {
-      gm.current ??= new GmPreview();
+      gm.current ??= new GmPreview({ siteCopies: true });
       void gm.current.noteOn(soundOf(pickedItem).gm, note).catch(() => setGmState("error"));
       return;
     }

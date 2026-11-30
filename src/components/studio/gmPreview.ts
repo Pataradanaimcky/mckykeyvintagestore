@@ -1,12 +1,18 @@
 import type { Soundfont } from "smplr";
+import { firstThatLoads, sampleFileUrls, withTrailingComma } from "@/lib/sim/sampler";
+import { browserFormat } from "@/components/rack/sim/samplePart";
 
 type Instrument = Soundfont;
 
 /**
  * Plays open General MIDI samples (FluidR3_GM, CC BY 3.0) for previewing a
  * slot. smplr and each instrument's samples load the first time they are used.
+ * With `siteCopies` (S17e, /studio only) the site's trimmed copy is tried first, then the full file
+ * on gleitz.github.io; without it (pack pages) nothing changes.
  */
 export class GmPreview {
+  constructor(private opts: { siteCopies?: boolean } = {}) {}
+
   ctx: AudioContext | null = null;
   private out: GainNode | null = null;
   private cache = new Map<string, Promise<Instrument>>();
@@ -28,9 +34,29 @@ export class GmPreview {
     let entry = this.cache.get(gm);
     if (!entry) {
       entry = import("smplr").then(async ({ Soundfont }) => {
-        const inst = new Soundfont(ctx, { instrument: gm, kit: "FluidR3_GM", destination: this.out!, loadLoopData: false, extraGain: 1, volume: 90 });
-        await inst.load;
-        return inst;
+        if (!this.opts.siteCopies) {
+          const inst = new Soundfont(ctx, { instrument: gm, kit: "FluidR3_GM", destination: this.out!, loadLoopData: false, extraGain: 1, volume: 90 });
+          await inst.load;
+          return inst;
+        }
+        const storage = {
+          fetch: async (url: string) => {
+            const r = await fetch(url);
+            if (!r.ok) throw new Error(`sample ${r.status}`);
+            const text = withTrailingComma(await r.text());
+            return { status: r.status, text: async () => text, json: async () => JSON.parse(text), arrayBuffer: async () => new TextEncoder().encode(text).buffer };
+          },
+        };
+        return firstThatLoads(sampleFileUrls(gm, browserFormat()), async (instrumentUrl) => {
+          const inst = new Soundfont(ctx, { instrumentUrl, storage, destination: this.out!, loadLoopData: false, extraGain: 1, volume: 90 });
+          try {
+            await inst.load;
+          } catch (e) {
+            inst.disconnect();
+            throw e;
+          }
+          return inst;
+        });
       });
       entry.catch(() => this.cache.delete(gm));
       this.cache.set(gm, entry);

@@ -357,6 +357,31 @@ export async function fetchFirstSampleFile(urls: readonly string[], fetchText: F
   throw last;
 }
 
+/**
+ * Tries `load` on each url in order and gives the first that works (S17e, /studio previews: the
+ * site's trimmed copy first, then gleitz.github.io); throws the last error when none works.
+ */
+export async function firstThatLoads<T>(urls: readonly string[], load: (url: string) => Promise<T>): Promise<T> {
+  let last: unknown = new Error("no sample url");
+  for (const url of urls) {
+    try {
+      return await load(url);
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
+}
+
+/**
+ * A midi-js file as smplr 1.1.0 reads it (S17e): smplr cuts the text at its last comma, which in the
+ * site's trimmed copies (no comma after the last note) falls inside the last data URL. Adds that
+ * comma smplr expects; text that already has it is returned unchanged.
+ */
+export function withTrailingComma(source: string): string {
+  return source.replace(/"(\s*)\}(\s*)$/, '",$1}$2');
+}
+
 /** Which load states show the "โหลดเสียงอีกครั้ง" button on the simulator pages (S2f): only a failed one. */
 export function canRetryLoad(state: "idle" | "loading" | "ready" | "failed"): boolean {
   return state === "failed";
