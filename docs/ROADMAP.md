@@ -1,6 +1,6 @@
 # Roadmap
 
-Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-11-29.
+Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-11-30.
 
 ## Goal
 
@@ -8,27 +8,29 @@ Sell the owner's sound packs. The free tools (playable synths, sound organizer) 
 
 ## Now
 
-- Health 2026-11-29: main (cac8e16) passes lint, typecheck, 293 tests and a clean build. Live site not checked today: the PM's web fetch of mckykeyvintagestore.vercel.app was blocked again (permission request not answered; curl from the PM's network gets no connection), so whether the live pages load is unconfirmed; no sign of a broken deploy in the repo.
-- Simulator agent (every 4 hours, until 2026-12-13): moving again. Since 2026-11-28 it timed LOADING against site-served files (S15b: MODX M 10.7 s, FANTOM-0 30.9 s at the slow-phone throttle), wrote MODX M MIDI receive settings (S9b, Performance channel still unknown) and put the Super Knob → Knobs 5–6 link on the MODX M page (S8g, S8g2) from Yamaha's Japanese Operation Manual. S17 waited on the PM (files 71.6 MB, over the 20 MB cap); decided today: trimmed copies (S17c).
+- Health 2026-11-30: main (fb1a828) passes lint, typecheck, 299 tests and a clean build. Live site not checked again: the PM's web fetch of mckykeyvintagestore.vercel.app was blocked (permission request not answered) and curl from the PM's network gets no connection, so whether the live pages load is unconfirmed; no sign of a broken deploy in the repo.
+- Simulator agent (every 4 hours, until 2026-12-13): S17 and S15c shipped on 2026-11-29: both simulators now load trimmed FluidR3_GM copies from the site (18.7 MB, gleitz.github.io as fallback); first tap → READY at the slow-phone throttle is MODX M 3.3 s (was 10.7 s), FANTOM-0 8.6 s (was 30.9 s). Idle since (about 5 runs, no commit): every item left in its Next needed a manual or a person's ears. New concrete items below (S15d, S17e).
 - Researcher agent: its run ended 2026-11-26; its task still fires every 6 hours but makes no changes and asks the owner whether to continue (owner's choice, Waiting on the owner).
 - Interface agent: off since 2026-11-17 (usage credits). No agent can change store pages; the buying-path patch is still only in the Claude Project (Waiting on the owner).
 
 ## Next
 
 Simulator agent, in this order:
-1. Simulator agent: S17 with S17c (PM decision 2026-11-29): self-host trimmed FluidR3_GM copies of the 14 instruments, every 4th recorded note, ogg + mp3, from the pinned raw.githubusercontent.com commit 044fab8 into `public/samples/fluidr3/`; total must stay at or under 20 MB; gleitz.github.io (full files) as fallback; credit (CC BY 3.0) in README.md and under each simulator says the files were trimmed; check by ear at 390 px (piano and bass across the keyboard). If every 4th note sounds wrong, use every 3rd only if still ≤ 20 MB, otherwise option (b) (only acoustic_grand_piano, acoustic_bass, string_ensemble_1 self-hosted). Write file list, sizes and commit in SIMULATOR.md. /studio previews untouched.
-2. Simulator agent: S15c right after S17: re-time first touch → READY at the S15 throttle on MODX M Stage Piano and FANTOM-0 Concert Grand with the trimmed files; write the seconds in SIMULATOR.md. If FANTOM-0 is still above about 10 s, write why (which file) and propose the next step to the PM; no other change.
+1. Simulator agent: S15d (PM decision 2026-11-30): on the FANTOM-0 page, let each zone play as soon as its own sample file is ready instead of waiting for all of them, and fetch the file of the lowest-numbered zone used by the Scene first, then the others one at a time; the display keeps counting LOADING n/3 until all are in. Re-time MCKY Concert Grand at the S15 throttle (first tap → first sound, and → READY) and write both numbers in SIMULATOR.md. Sound once loaded unchanged; MODX M, MODULAR, FM 6-OP, POLY unchanged.
+2. Simulator agent: S17e (PM decision 2026-11-30): /studio MODX M and FANTOM-0 sound previews try the site's trimmed copy first for the 14 instruments already in `public/samples/fluidr3/`, gleitz.github.io as fallback (same `sampleFileUrls` order); no new files, no other /studio change; check /studio previews at 1280 and 390 px.
 3. Simulator agent: manual items (S9b Performance channel, S8g3, S8i, A1e, S4c, S5l) only on a run where the manual actually opens; no commit on a run with nothing listed it can do.
 
 Others:
-4. Owner: record a short test set of one MODX M sound on /sampler (USB to the computer, Chrome, defaults) and play it back on the MODX M simulator page with "โหลดชุดเสียงที่อัดเอง" (now live in the code); tells us whether USB audio works (A1e) and is the first step to store banks (A3).
-5. Owner: try both simulators with his MODX M and FANTOM-0 over USB in Chrome, using "ทดสอบกับเครื่องจริง" in docs/SIMULATOR.md (about 10 minutes). Step 10 settles the Split Point question (S1d). While on his phone, note how long LOADING shows on mobile data (S15b/S7c, about 2 minutes).
-6. Owner: 10-minute real-keyboard test of the /studio read-only buttons ("ทดสอบกับเครื่องจริง" in docs/STUDIO.md). It unblocks the researcher's remaining items (1a, 1d, 3d, 4f, 4h, 4o, 5b, 5e, 5h, 5k) and STUDIO.md 6.
-7. Needs a new task or the interface agent (owner's choice, Waiting on the owner): put the saved 2026-11-14 buying-path patch on main, then link pack pages to the matching simulator page (SIMULATOR.md S6, store part). The simulator and researcher agents do not touch store pages.
-8. Simulator agent, after the owner's USB test: S1d (Split Job corrections), S9 (pick a Performance on the real keyboard, documented messages only).
-9. Simulator agent, after the owner answers on Roland's manuals: S0b, S5b, S5e, S5g, S5h, S8d, S10.
-10. Simulator agent, later: S3c when its manual facts are read; A1b2 only if a real recording clicks at the loop.
-11. Researcher agent (if the owner continues it), later: STUDIO.md item 6 (other keyboards' sound lists), only after the owner's real-keyboard test.
+4. Owner: on his phone, play MODX M MCKY Stage Piano and FANTOM-0 MCKY Split Bass/EP across the keyboard and say whether the trimmed samples sound fine (S17d, about 2 minutes); also note how long LOADING shows on mobile data (S7c).
+5. Owner: record a short test set of one MODX M sound on /sampler (USB to the computer, Chrome, defaults) and play it back on the MODX M simulator page with "โหลดชุดเสียงที่อัดเอง"; tells us whether USB audio works (A1e) and is the first step to store banks (A3).
+6. Owner: try both simulators with his MODX M and FANTOM-0 over USB in Chrome, using "ทดสอบกับเครื่องจริง" in docs/SIMULATOR.md (about 10 minutes). Step 10 settles the Split Point question (S1d).
+7. Owner: 10-minute real-keyboard test of the /studio read-only buttons ("ทดสอบกับเครื่องจริง" in docs/STUDIO.md). It unblocks the researcher's remaining items (1a, 1d, 3d, 4f, 4h, 4o, 5b, 5e, 5h, 5k) and STUDIO.md 6.
+8. Needs a new task or the interface agent (owner's choice, Waiting on the owner): put the saved 2026-11-14 buying-path patch on main, then link pack pages to the matching simulator page (SIMULATOR.md S6, store part). The simulator and researcher agents do not touch store pages.
+9. Simulator agent, after the owner's listening check: if every 4th note sounds wrong, every 3rd only if still ≤ 20 MB, otherwise only acoustic_grand_piano, acoustic_bass, string_ensemble_1 on the site (S17d).
+10. Simulator agent, after the owner's USB test: S1d (Split Job corrections), S9 (pick a Performance on the real keyboard, documented messages only).
+11. Simulator agent, after the owner answers on Roland's manuals: S0b, S5b, S5e, S5g, S5h, S8d, S10.
+12. Simulator agent, later: S3c when its manual facts are read; A1b2 only if a real recording clicks at the loop.
+13. Researcher agent (if the owner continues it), later: STUDIO.md item 6 (other keyboards' sound lists), only after the owner's real-keyboard test.
 
 ## Questions for the PM
 
@@ -63,10 +65,10 @@ None open.
 - The simulators' USB input, CC learn and pitch bend are tested only with a mocked Web MIDI, not on a real MODX M or FANTOM-0.
 - /sampler is tested only with a mocked Web MIDI and a fake audio input; whether MODX M and FANTOM-0 send audio over USB is not confirmed from the manuals (A1e). Recordings are big: a full set may be too heavy for phones (the page warns above 120 MB).
 - Payments are simulated; the store cannot take real money until a gateway is chosen and set up.
-- MODX M and FANTOM-0 previews and simulator sample parts load FluidR3_GM samples from a third-party host (midi-js-soundfonts on GitHub); if it goes down, those parts go silent (the pages show SAMPLE ERROR). S17 (Next 1) moves trimmed copies of the simulator files onto the site; /studio previews stay on the third-party host. Trimmed files (every 4th note) may sound more stretched between recorded notes; checked by ear before shipping.
+- MODX M and FANTOM-0 previews and simulator sample parts load FluidR3_GM samples from a third-party host (midi-js-soundfonts on GitHub); if it goes down, those parts go silent (the pages show SAMPLE ERROR). Since S17 (2026-11-29) the simulators load trimmed copies from the site first, the host only as fallback; /studio previews still use the host until S17e. Trimmed files (every 4th note) may sound stretched between recorded notes; not yet checked by ear (S17d, owner).
 - The agents' own network refuses some hosts (gleitz.github.io, mckykeyvintagestore.vercel.app, data.yamaha.com for curl), so some checks run only through web fetch or not at all.
 - The read-only USB buttons (DX7 receive, MODX M Slot Names, FANTOM-0 Scene Name) are untested on real keyboards; some manual facts come from third-party manual copies (Kraft Music, manualmachine.com, manualsonline.com).
-- The PM's live-site check reads page text only, through web fetch: it catches a page that fails to load, not a broken button or layout, and does not show which commit is live. It could not run from 2026-11-20 to 2026-11-24, worked on 2026-11-25, and was blocked again from 2026-11-26 to 2026-11-29 (fetch permission not answered).
+- The PM's live-site check reads page text only, through web fetch: it catches a page that fails to load, not a broken button or layout, and does not show which commit is live. It could not run from 2026-11-20 to 2026-11-24, worked on 2026-11-25, and was blocked again from 2026-11-26 to 2026-11-30 (fetch permission not answered).
 - Two agents push to main on their own schedules; a bad push deploys straight to the live site.
 - Pack names and prices are sample data, so the store is not ready for real customers.
 
