@@ -2,7 +2,7 @@ import { createChorus, PolyVoices } from "../poly/voices";
 import type { AnSettings, Performance } from "@/lib/sim/modx";
 import { joinReverbSend, SIM_LIMITER, softClipCurve } from "@/lib/sim/output";
 import { brightCutoff } from "@/lib/sim/sampler";
-import { settleWithProgress } from "@/lib/sim/progress";
+import { oneAtATime, settleWithProgress } from "@/lib/sim/progress";
 import type { OpenedSet } from "@/lib/sim/userset";
 import { SamplePart, type SampleVoice } from "./samplePart";
 import { UserSetPart } from "./userSetPart";
@@ -118,6 +118,8 @@ export class SimEngine {
    * load) or "smplr" (smplr only).
    * `onProgress(done, total)` (S16) is told 0/total at the start and again as each sample part or FM-X
    * engine finishes loading (or fails); it does not change what loads or how it sounds.
+   * `inTurn` (S15d, FANTOM-0): sample files are fetched one at a time in part order (lowest-numbered
+   * zone first) instead of all at once; each part still plays as soon as its own file is in.
    */
   async load(
     perf: Performance,
@@ -125,7 +127,9 @@ export class SimEngine {
     fx = false,
     voice: "own" | "smplr" = "own",
     onProgress?: (done: number, total: number) => void,
+    inTurn = false,
   ): Promise<boolean> {
+    const sampleLoads: (() => Promise<SampleVoice>)[] = [];
     this.allOff();
     for (const p of this.parts)
       setTimeout(() => {
@@ -192,7 +196,7 @@ export class SimEngine {
         tone.connect(gain);
         ch.tone = tone;
         const smplr = () => smplrVoice(this.ctx, gm, tone);
-        ch.awm =
+        const start = () =>
           voice === "own"
             ? (async () => {
                 const own = new SamplePart(this.ctx, tone);
@@ -201,9 +205,16 @@ export class SimEngine {
                 return own as SampleVoice;
               })().catch(smplr)
             : smplr();
+        if (inTurn) sampleLoads.push(start);
+        else ch.awm = start();
       }
       return ch;
     });
+    if (inTurn) {
+      const runs = oneAtATime(sampleLoads);
+      let n = 0;
+      for (const ch of this.parts) if (ch.tone) ch.awm = runs[n++];
+    }
     const pending: Promise<unknown>[] = [];
     for (const p of this.parts) {
       const w = p.awm ?? p.fm;

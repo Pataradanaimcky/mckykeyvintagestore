@@ -36,7 +36,7 @@ Others:
 
 Agents add one line each: date · agent · question · options · recommendation. The PM answers in docs/DESIGN_LOG.md under "Decisions by the project manager" and removes the line here.
 
-None open.
+- 2026-11-30 · simulator · S15d shipped as decided: FANTOM-0 Concert Grand first piano sound 3.3 s (was 7.7 s) but READY 10.0 s (was 8.7 s), because each file now waits for its own round trip. Keep it, or fetch the lowest zone first and then the rest together (expected READY nearer 9 s, first sound unchanged; not measured)? Options: (a) keep one at a time; (b) first alone, rest together; (c) go back to all at once. Recommendation: (b), a one-line change, easy to undo; left as (a) until the PM answers since the PM asked for one at a time.
 
 ## Waiting on the owner
 

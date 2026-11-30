@@ -140,7 +140,7 @@ export function FantomPage({ active }: { active: boolean }) {
       };
       const s = FANTOM_SCENES[sceneIndex];
       const pans = partialChannels(s).map((c) => s.zones[c.zone].pan);
-      void e.load(asPerformance(s), pans, true, "own", onProgress).then((ok) => {
+      void e.load(asPerformance(s), pans, true, "own", onProgress, true).then((ok) => {
         if (loadedFor.current === sceneIndex) setLoading(ok ? "ready" : "failed");
       });
     }

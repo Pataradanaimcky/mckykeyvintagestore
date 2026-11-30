@@ -1,7 +1,7 @@
 /** S16 (docs/SIMULATOR.md): loading progress on the MODX M and FANTOM-0 displays, with slowed mocked loads. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadingText, settleWithProgress } from "../src/lib/sim/progress.ts";
+import { loadingText, oneAtATime, settleWithProgress } from "../src/lib/sim/progress.ts";
 
 const later = <T,>(ms: number, value: T, fail = false) =>
   new Promise<T>((resolve, reject) => setTimeout(() => (fail ? reject(new Error("sample file 503")) : resolve(value)), ms));
@@ -44,4 +44,41 @@ test("an empty Performance (no samples, no FM) reports 0/0 once", async () => {
   const seen: [number, number][] = [];
   await settleWithProgress([], (d, t) => seen.push([d, t]));
   assert.deepEqual(seen, [[0, 0]]);
+});
+
+test("S15d: one at a time starts each load after the one before settles, failures included", async () => {
+  const started: string[] = [];
+  const finished: string[] = [];
+  const task = (name: string, ms: number, fail = false) => () => {
+    started.push(`${name}@${finished.length}`);
+    return later(ms, name, fail).finally(() => finished.push(name));
+  };
+  const runs = oneAtATime([task("piano", 30), task("strings", 5, true), task("bass", 10)]);
+  assert.equal(runs.length, 3);
+  // Only the first has started before anything settles.
+  assert.deepEqual(started, ["piano@0"]);
+  const seen: string[] = [];
+  const results = await settleWithProgress(runs, (d, t) => seen.push(loadingText(d, t)));
+  assert.deepEqual(started, ["piano@0", "strings@1", "bass@2"]);
+  assert.deepEqual(finished, ["piano", "strings", "bass"]);
+  assert.deepEqual(seen, ["LOADING 0/3", "LOADING 1/3", "LOADING 2/3", "LOADING 3/3"]);
+  assert.deepEqual(results.map((r) => r.status), ["fulfilled", "rejected", "fulfilled"]);
+});
+
+test("S15d: the first load is ready without waiting for the later ones", async () => {
+  const [first, second] = oneAtATime([() => later(5, "piano"), () => later(200, "strings")]);
+  const winner = await Promise.race([first.then(() => "first"), second.then(() => "second")]);
+  assert.equal(winner, "first");
+  await second;
+});
+
+test("S15d: a task that throws straight away still lets the next one run", async () => {
+  const runs = oneAtATime<string>([
+    () => {
+      throw new Error("bad url");
+    },
+    () => later(1, "bass"),
+  ]);
+  const results = await Promise.allSettled(runs);
+  assert.deepEqual(results.map((r) => r.status), ["rejected", "fulfilled"]);
 });

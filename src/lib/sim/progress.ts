@@ -31,3 +31,19 @@ export async function settleWithProgress<T>(
     ),
   );
 }
+
+/**
+ * S15d (docs/SIMULATOR.md): starts each task only after the one before it has settled (fulfilled or
+ * not), in the order given, and returns one promise per task straight away. The FANTOM-0 page loads
+ * its zones' sample files this way, lowest-numbered zone first, so the first file is not slowed by the
+ * others sharing the line and each zone can play as soon as its own file is in.
+ */
+export function oneAtATime<T>(tasks: readonly (() => Promise<T>)[]): Promise<T>[] {
+  let previous: Promise<unknown> | null = null;
+  return tasks.map((task) => {
+    // The first starts at once (no extra wait before the first fetch); each next one after the one before.
+    const run: Promise<T> = previous ? previous.then(task, task) : new Promise<T>((resolve) => resolve(task()));
+    previous = run.catch(() => undefined);
+    return run;
+  });
+}
