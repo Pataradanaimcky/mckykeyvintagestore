@@ -1,7 +1,7 @@
 /** S16 (docs/SIMULATOR.md): loading progress on the MODX M and FANTOM-0 displays, with slowed mocked loads. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadingText, oneAtATime, settleWithProgress } from "../src/lib/sim/progress.ts";
+import { firstThenRest, loadingText, oneAtATime, settleWithProgress } from "../src/lib/sim/progress.ts";
 
 const later = <T,>(ms: number, value: T, fail = false) =>
   new Promise<T>((resolve, reject) => setTimeout(() => (fail ? reject(new Error("sample file 503")) : resolve(value)), ms));
@@ -81,4 +81,36 @@ test("S15d: a task that throws straight away still lets the next one run", async
   ]);
   const results = await Promise.allSettled(runs);
   assert.deepEqual(results.map((r) => r.status), ["rejected", "fulfilled"]);
+});
+
+test("S15e: the first load starts alone, the rest start together once it settles", async () => {
+  const started: string[] = [];
+  const finished: string[] = [];
+  const task = (name: string, ms: number, fail = false) => () => {
+    started.push(`${name}@${finished.length}`);
+    return later(ms, name, fail).finally(() => finished.push(name));
+  };
+  const runs = firstThenRest([task("piano", 20), task("strings", 30), task("bass", 5)]);
+  assert.equal(runs.length, 3);
+  assert.deepEqual(started, ["piano@0"]);
+  const seen: string[] = [];
+  const results = await settleWithProgress(runs, (d, t) => seen.push(loadingText(d, t)));
+  // Strings and bass both started after piano finished and before either of them finished.
+  assert.deepEqual(started, ["piano@0", "strings@1", "bass@1"]);
+  assert.deepEqual(finished, ["piano", "bass", "strings"]);
+  assert.deepEqual(seen, ["LOADING 0/3", "LOADING 1/3", "LOADING 2/3", "LOADING 3/3"]);
+  assert.deepEqual(results.map((r) => r.status), ["fulfilled", "fulfilled", "fulfilled"]);
+});
+
+test("S15e: a first load that fails or throws still lets the rest run", async () => {
+  const runs = firstThenRest<string>([
+    () => {
+      throw new Error("bad url");
+    },
+    () => later(1, "bass"),
+    () => later(1, "strings", true),
+  ]);
+  const results = await Promise.allSettled(runs);
+  assert.deepEqual(results.map((r) => r.status), ["rejected", "fulfilled", "rejected"]);
+  assert.deepEqual(firstThenRest([]), []);
 });

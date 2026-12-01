@@ -47,3 +47,17 @@ export function oneAtATime<T>(tasks: readonly (() => Promise<T>)[]): Promise<T>[
     return run;
   });
 }
+
+/**
+ * S15e (docs/SIMULATOR.md, PM decision 2026-12-01): starts the first task at once and all the others
+ * together as soon as the first has settled (fulfilled or not); returns one promise per task straight
+ * away. The FANTOM-0 page loads its zones' sample files this way: the lowest-numbered zone's file gets
+ * the line to itself (fast first sound, as in S15d), then the rest share it (READY sooner than one at
+ * a time). `oneAtATime` above is kept so the S15d order can come back if this is not faster.
+ */
+export function firstThenRest<T>(tasks: readonly (() => Promise<T>)[]): Promise<T>[] {
+  if (tasks.length === 0) return [];
+  const first: Promise<T> = new Promise<T>((resolve) => resolve(tasks[0]()));
+  const settled = first.catch(() => undefined);
+  return [first, ...tasks.slice(1).map((task) => settled.then(task))];
+}
