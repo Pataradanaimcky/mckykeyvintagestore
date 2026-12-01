@@ -1993,6 +1993,22 @@ html.js [data-reveal].is-in {
 .sim-split-btn:disabled {
   opacity: 0.3;
 }
+/* S8g3: Super Knob screen, one row per knob: name, Link, Left, Mid, Right, current value. */
+.sim-sk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.25rem repeat(3, 2.6rem) 2.1rem;
+  align-items: center;
+  gap: 0.25rem;
+}
+.sim-sk > span:last-child {
+  text-align: right;
+}
+.sim-sk-head {
+  margin-top: 0.25rem;
+}
+.sim-sk .sim-range-cell:disabled {
+  opacity: 0.35;
+}
 /* S2f: retry button under the display after SAMPLE ERROR. */
 .sim-retry {
   display: flex;

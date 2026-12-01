@@ -9,7 +9,18 @@
  */
 
 import { FM_PATCHES, type FmPatch } from "./fmx.ts";
-import { fromUnit, knobValueAt, SUPER_KNOB_MAX, type SuperKnobRange, toUnit } from "./superknob.ts";
+import {
+  clampMidPosition,
+  fromUnit,
+  KNOB_VALUE_MAX,
+  knobValueAt,
+  MID_POSITION_MAX,
+  MID_POSITION_MIN,
+  type MidPosition,
+  SUPER_KNOB_MAX,
+  type SuperKnobRange,
+  toUnit,
+} from "./superknob.ts";
 
 export type Engine = "AWM2" | "AN-X" | "FM-X";
 
@@ -358,8 +369,8 @@ export const SUPER_LINK: SuperKnobRange = { link: true, left: 0, mid: 512, right
 export const SUPER_MID_POSITION = null;
 
 /** A Super Knob position 0..1 as the 0..1 position of one linked knob. */
-const linkedAt = (range: SuperKnobRange, superKnob: number, current: number) =>
-  toUnit(knobValueAt(range, fromUnit(superKnob), SUPER_MID_POSITION, fromUnit(current)));
+const linkedAt = (range: SuperKnobRange, superKnob: number, current: number, mid: MidPosition = SUPER_MID_POSITION) =>
+  toUnit(knobValueAt(range, fromUnit(superKnob), mid, fromUnit(current)));
 
 export function linkedKnobsOf(perf: Performance): AssignKnob[] {
   const out = assignKnobsOf(perf).slice();
@@ -380,8 +391,63 @@ export function linkedKnobsOf(perf: Performance): AssignKnob[] {
 }
 
 /** Knob positions after the Super Knob moves to `superKnob` (0..1); knobs with Link Off stay where they are. */
-export const knobsAtSuperKnob = (knobs: readonly AssignKnob[], superKnob: number, values: readonly number[]) =>
-  knobs.map((k, i) => (k.link ? linkedAt(k.link, superKnob, values[i] ?? k.start) : (values[i] ?? k.start)));
+export const knobsAtSuperKnob = (knobs: readonly AssignKnob[], superKnob: number, values: readonly number[], mid: MidPosition = SUPER_MID_POSITION) =>
+  knobs.map((k, i) => (k.link?.link ? linkedAt(k.link, superKnob, values[i] ?? k.start, mid) : (values[i] ?? k.start)));
+
+/**
+ * S8g3: the Super Knob screen ([PERFORMANCE (HOME)] → Motion Control → Super Knob, MODX M
+ * Operation Manual pp. 85–86): Super Knob Link On/Off and Value Left / Mid / Right (0–1023) for
+ * each of Knobs 1–8, and one Mid Position (Off, 1–1022). That the eight knobs share one Mid
+ * Position follows the manual's list (one "Super Knob Mid Position" item); per-knob Link and
+ * values are the store's reading (see superknob.ts). A Performance starts with the settings of
+ * linkedKnobsOf, so it sounds as before until the player edits them.
+ */
+export interface SuperKnobSettings {
+  ranges: SuperKnobRange[];
+  mid: MidPosition;
+}
+export type SuperKnobField = "left" | "mid" | "right";
+
+/** Values a knob with Link Off shows on the screen (store's own choice: the full range). */
+const UNLINKED: SuperKnobRange = { link: false, left: 0, mid: 512, right: KNOB_VALUE_MAX };
+
+export const superKnobSettingsOf = (knobs: readonly AssignKnob[]): SuperKnobSettings => ({
+  ranges: knobs.map((k) => ({ ...(k.link ?? UNLINKED) })),
+  mid: SUPER_MID_POSITION,
+});
+
+/** The knobs with the screen's Link and values put on them. */
+export const withSuperKnobSettings = (knobs: readonly AssignKnob[], s: SuperKnobSettings): AssignKnob[] =>
+  knobs.map((k, i) => ({ ...k, link: s.ranges[i] ?? UNLINKED }));
+
+const clampValue = (v: number) => Math.min(KNOB_VALUE_MAX, Math.max(0, Math.round(Number.isFinite(v) ? v : 0)));
+
+export function toggleSuperKnobLink(s: SuperKnobSettings, knob: number): SuperKnobSettings {
+  if (knob < 0 || knob >= s.ranges.length) return s;
+  return { ...s, ranges: s.ranges.map((r, i) => (i === knob ? { ...r, link: !r.link } : r)) };
+}
+
+export function setSuperKnobValue(s: SuperKnobSettings, knob: number, field: SuperKnobField, value: number): SuperKnobSettings {
+  if (knob < 0 || knob >= s.ranges.length) return s;
+  return { ...s, ranges: s.ranges.map((r, i) => (i === knob ? { ...r, [field]: clampValue(value) } : r)) };
+}
+
+export const stepSuperKnobValue = (s: SuperKnobSettings, knob: number, field: SuperKnobField, step: number) =>
+  setSuperKnobValue(s, knob, field, (s.ranges[knob]?.[field] ?? 0) + step);
+
+export const setMidPosition = (s: SuperKnobSettings, mid: MidPosition): SuperKnobSettings => ({ ...s, mid: clampMidPosition(mid) });
+
+/** DEC below 1 gives Off; INC from Off gives 1 (Off sits below 1 in the printed range "Off, 1–1022"). */
+export function stepMidPosition(s: SuperKnobSettings, step: number): SuperKnobSettings {
+  if (s.mid === null) return step > 0 ? setMidPosition(s, MID_POSITION_MIN) : s;
+  const next = s.mid + step;
+  return setMidPosition(s, next < MID_POSITION_MIN ? null : Math.min(MID_POSITION_MAX, next));
+}
+
+/** The DATA knob (0..1) as a Mid Position: the far left is Off, then 1–1022. */
+export const midPositionFromKnob = (unit: number): MidPosition =>
+  unit <= 0 ? null : Math.max(MID_POSITION_MIN, Math.min(MID_POSITION_MAX, Math.round(unit * MID_POSITION_MAX)));
+export const midPositionToKnob = (mid: MidPosition) => (mid === null ? 0 : mid / MID_POSITION_MAX);
 
 /** A part's level and cutoff when the Super Knob works only through the linked knobs of `linkedKnobsOf`. */
 export const linkedControls = (perf: Performance, index: number, fader: number, knobs: readonly AssignKnob[], values: readonly number[]) =>

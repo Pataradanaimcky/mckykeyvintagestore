@@ -22,6 +22,12 @@ export const MODX_LABELS = {
   splitDone: "Done ยืนยันและออกจากหน้า Split Job",
   rangeView: (view: string) => `เปิดหน้า ${view}`,
   rangeExit: "EXIT ออกจากหน้าตั้งช่วงของ Part",
+  skOpen: "เปิดหน้า Super Knob ตั้งว่า Knob ไหนหมุนตาม Super Knob",
+  skLink: (n: number, on: boolean) => `Super Knob Link ของ Knob ${n} ตอนนี้${on ? "เปิด" : "ปิด"} กดเพื่อสลับ`,
+  skValue: (n: number, field: string, v: number) => `เลือกค่า Value ${field === "left" ? "Left" : field === "mid" ? "Mid" : "Right"} ของ Knob ${n} ตอนนี้ ${v}`,
+  skMidPosition: (v: string) => `เลือก Mid Position ตอนนี้ ${v}`,
+  skData: "ปุ่มหมุน DATA ตั้งค่าที่เลือกในหน้า Super Knob ใช้ลูกศรเพื่อหมุน",
+  skExit: "EXIT ออกจากหน้า Super Knob",
   scene: (n: number, store: boolean) => (store ? `เก็บค่าปัจจุบันไว้ที่ SCENE ${n}` : `เรียก SCENE ${n}`),
   readyMap: "ใช้เลข CC ตามเอกสาร Yamaha กับปุ่มบนหน้า ยังไม่ได้ทดสอบกับเครื่องจริง",
 } as const;

@@ -46,6 +46,7 @@ export const MODX_HOW_TO: HowToSection[] = [
     lines: [
       "Super Knob หมุนหลายค่าพร้อมกัน · LEFT / MID / RIGHT เรียกค่าที่เก็บไว้ · SHIFT แล้วกดปุ่มนั้น = เก็บค่า",
       "Super Knob หมุน Knob ที่ตั้ง Super Knob Link ไว้ (ขึ้น SK ใต้ปุ่ม เช่น Knob 5 LEVEL, Knob 6 SWEEP) จาก Value Left ไป Value Right · ค่า 0–1023 แบบเครื่อง · เส้นตรงระหว่างจุดเป็นการอ่านของร้าน",
+      "ปุ่ม Motion Control › Super Knob ใต้จอ = หน้า Super Knob: ตั้ง Link, Value Left / Mid / Right ของ Knob 1–8 และ Mid Position",
       "KNOB: ASSIGN สลับ Knob 1–4 กับ 5–8 (กดแต่ละครั้งสลับไปอีกชุด เป็นการอ่านของร้าน)",
       "SCENE 1–8 เรียกค่าของ Part (ระดับเสียง MUTE และ Super Knob) · SHIFT แล้ว SCENE = เก็บ",
     ],

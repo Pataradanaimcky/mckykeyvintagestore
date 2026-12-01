@@ -23,6 +23,17 @@ import {
   PERFORMANCES,
   knobDisplay,
   knobsAtSuperKnob,
+  midPositionFromKnob,
+  midPositionToKnob,
+  setMidPosition,
+  setSuperKnobValue,
+  stepMidPosition,
+  stepSuperKnobValue,
+  superKnobSettingsOf,
+  toggleSuperKnobLink,
+  withSuperKnobSettings,
+  type SuperKnobField,
+  type SuperKnobSettings,
   linkedControls,
   linkedKnobsOf,
   partsForNote,
@@ -109,12 +120,26 @@ export function ModxPage({ active }: { active: boolean }) {
   const [knob, setKnob] = useState(perf.knobStart);
   // Knobs 1–8 (Assign knobs): what each moves and where each is now. The Super Knob turns the
   // knobs with Super Knob Link On (S8g2, linkedKnobsOf); it reaches the sound only through them.
-  const assigns = linkedKnobsOf(perf);
+  // The Super Knob screen (S8g3) can change each knob's Link and Value Left / Mid / Right.
+  const [sk, setSk] = useState<SuperKnobSettings>(() => superKnobSettingsOf(linkedKnobsOf(perf)));
+  const [skView, setSkView] = useState(false);
+  const [skFocus, setSkFocus] = useState<{ knob: number; field: SuperKnobField | "pos" }>({ knob: 4, field: "left" });
+  const assigns = withSuperKnobSettings(linkedKnobsOf(perf), sk);
   const [assignValues, setAssignValues] = useState<number[]>(() => assignStartsOf(linkedKnobsOf(perf)));
   const setSuperKnob = (v: number) => {
     setKnob(v);
-    setAssignValues((a) => knobsAtSuperKnob(assigns, v, a));
+    setAssignValues((a) => knobsAtSuperKnob(assigns, v, a, sk.mid));
   };
+  // After an edit on the Super Knob screen the linked knobs move to where the new setting puts
+  // them at the current Super Knob value (store's reading; the manual does not say when they move).
+  const editSk = (f: (s: SuperKnobSettings) => SuperKnobSettings) => {
+    const next = f(sk);
+    setSk(next);
+    setAssignValues((a) => knobsAtSuperKnob(withSuperKnobSettings(linkedKnobsOf(perf), next), knob, a, next.mid));
+  };
+  const skValue = skFocus.field === "pos" ? sk.mid : (sk.ranges[skFocus.knob]?.[skFocus.field] ?? 0);
+  const skStep = (step: number) =>
+    editSk((s) => (skFocus.field === "pos" ? stepMidPosition(s, step) : stepSuperKnobValue(s, skFocus.knob, skFocus.field, step)));
   const [knobBank, setKnobBank] = useState<AssignSet>(0);
   const [knobFocus, setKnobFocus] = useState(0);
   const [knobPositions, setKnobPositions] = useState<number[]>(() => KNOB_POSITION_DEFAULTS.slice());
@@ -187,12 +212,13 @@ export function ModxPage({ active }: { active: boolean }) {
     const e = engine.current;
     if (!e || loadedFor.current !== perfIndex) return;
     perf.parts.forEach((_, i) => {
-      const c = linkedControls(perf, i, levels[i] ?? 0, linkedKnobsOf(perf), assignValues);
+      const c = linkedControls(perf, i, levels[i] ?? 0, assigns, assignValues);
       e.setLevel(i, mutes[i] ? 0 : c.level);
       if (c.cutoff !== undefined) e.setCutoff(i, c.cutoff);
       if (c.bright !== undefined) e.setBright(i, c.bright);
     });
-  }, [perf, perfIndex, levels, mutes, knob, assignValues, loading]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- assigns is rebuilt from perf and sk
+  }, [perf, perfIndex, levels, mutes, knob, assignValues, sk, loading]);
 
   const choosePerformance = (i: number) => {
     const p = PERFORMANCES[(i + PERFORMANCES.length) % PERFORMANCES.length];
@@ -203,6 +229,8 @@ export function ModxPage({ active }: { active: boolean }) {
     setMutes(p.parts.map(() => false));
     setKnob(p.knobStart);
     setAssignValues(assignStartsOf(linkedKnobsOf(p)));
+    setSk(superKnobSettingsOf(linkedKnobsOf(p)));
+    setSkView(false);
     setKnobPositions(KNOB_POSITION_DEFAULTS.slice());
     setScenes(scenesOf(p));
     setScene(0);
@@ -352,6 +380,7 @@ export function ModxPage({ active }: { active: boolean }) {
   // [SHIFT] + [SPLIT] opens the Part - Note view; [SPLIT] alone opens Split Job (Operation Manual p. 19).
   const pressSplit = () => {
     setKeyEntry(false);
+    setSkView(false);
     if (shift) {
       setSplitJob(null);
       setRangeView("note");
@@ -590,6 +619,93 @@ export function ModxPage({ active }: { active: boolean }) {
                 </p>
                 <p className="rack-hint leading-snug">คู่มือไม่ได้บอกว่า Group ไหนอยู่ช่วงคีย์ไหน หน้านี้เรียง A จากคีย์ต่ำขึ้นไป และให้คีย์ Split Point อยู่กลุ่มบน เป็นการตีความของร้าน</p>
               </div>
+            ) : skView ? (
+              <div className="flex flex-col gap-2">
+                <div className="rack-lcd sim-display">
+                  <div className="rack-lcd-row">
+                    <span className="truncate">Motion Control › Super Knob</span>
+                    <span className="rack-lcd-small">SUPER {knobDisplay(knob)}</span>
+                  </div>
+                  <div className="sim-sk sim-sk-head rack-lcd-small">
+                    <span>Knob</span>
+                    <span>Link</span>
+                    <span>Left</span>
+                    <span>Mid</span>
+                    <span>Right</span>
+                    <span>Value</span>
+                  </div>
+                  <ol className="sim-ranges">
+                    {assigns.map((k, i) => {
+                      const r = sk.ranges[i];
+                      return (
+                        <li key={i} className="sim-sk">
+                          <span className="truncate">
+                            {i + 1} {k.name}
+                          </span>
+                          <button
+                            type="button"
+                            className={`sim-range-cell ${r.link ? "is-sel" : ""}`}
+                            aria-pressed={r.link}
+                            aria-label={MODX_LABELS.skLink(i + 1, r.link)}
+                            onClick={() => editSk((s) => toggleSuperKnobLink(s, i))}
+                          >
+                            {r.link ? "On" : "Off"}
+                          </button>
+                          {(["left", "mid", "right"] as const).map((field) => (
+                            <button
+                              key={field}
+                              type="button"
+                              className={`sim-range-cell ${skFocus.knob === i && skFocus.field === field ? "is-sel" : ""}`}
+                              aria-pressed={skFocus.knob === i && skFocus.field === field}
+                              aria-label={MODX_LABELS.skValue(i + 1, field, r[field])}
+                              disabled={field === "mid" && sk.mid === null}
+                              onClick={() => setSkFocus({ knob: i, field })}
+                            >
+                              {field === "mid" && sk.mid === null ? "—" : r[field]}
+                            </button>
+                          ))}
+                          <span>{knobDisplay(assignValues[i] ?? k.start)}</span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <SimKnob
+                    name={MODX_LABELS.skData}
+                    label="DATA"
+                    hint={skValue === null ? "Off" : `${skValue}`}
+                    value={skFocus.field === "pos" ? midPositionToKnob(sk.mid) : (skValue ?? 0) / 1023}
+                    onChange={(v) =>
+                      editSk((s) => (skFocus.field === "pos" ? setMidPosition(s, midPositionFromKnob(v)) : setSuperKnobValue(s, skFocus.knob, skFocus.field, v * 1023)))
+                    }
+                  />
+                  <button type="button" className="rack-mini" aria-label={MODX_LABELS.dec} onClick={() => skStep(-1)}>
+                    DEC
+                  </button>
+                  <button type="button" className="rack-mini" aria-label={MODX_LABELS.inc} onClick={() => skStep(1)}>
+                    INC
+                  </button>
+                  <button
+                    type="button"
+                    className="rack-mini"
+                    aria-pressed={skFocus.field === "pos"}
+                    aria-label={MODX_LABELS.skMidPosition(sk.mid === null ? "Off" : `${sk.mid}`)}
+                    onClick={() => setSkFocus((f) => ({ ...f, field: "pos" }))}
+                  >
+                    Mid Position {sk.mid === null ? "Off" : sk.mid}
+                  </button>
+                  <button type="button" className="rack-mini ml-auto" aria-label={MODX_LABELS.skExit} onClick={() => setSkView(false)}>
+                    EXIT
+                  </button>
+                </div>
+                <p className="rack-hint leading-snug">
+                  แตะ Link เพื่อให้ Knob หมุนตาม Super Knob · แตะช่อง Left / Mid / Right แล้วหมุน DATA หรือกด INC / DEC (0–1023) · Mid Position Off = ไม่ใช้ Mid
+                </p>
+                <p className="rack-hint leading-snug">
+                  ชื่อและช่วงค่าตามคู่มือ MODX M หน้า 85–86 · เส้นตรงระหว่างจุด, ค่าแยกของแต่ละ Knob และการที่ Knob ขยับทันทีหลังแก้ค่า เป็นการอ่านของร้าน · ค่าหายเมื่อเปลี่ยน Performance และไม่ได้เก็บใน SCENE
+                </p>
+              </div>
             ) : rangeView ? (
               <div className="flex flex-col gap-2">
                 <div className="rack-lcd sim-display">
@@ -684,7 +800,14 @@ export function ModxPage({ active }: { active: boolean }) {
                 </div>
               </div>
             )}
-            {!splitJob && !rangeView && (
+            {!splitJob && !rangeView && !skView && (
+              <div className="sim-retry">
+                <button type="button" className="rack-mini" aria-label={MODX_LABELS.skOpen} onClick={() => setSkView(true)}>
+                  Motion Control › Super Knob
+                </button>
+              </div>
+            )}
+            {!splitJob && !rangeView && !skView && (
               <UserSetLoader
                 target={`PART ${selected + 1}`}
                 canLoad={part?.engine === "AWM2" && !!part.gm}
