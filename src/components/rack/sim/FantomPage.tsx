@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { sampleInstrumentsOf, wantsSaveData } from "@/lib/sim/prefetch";
+import { prefetchSampleFiles } from "./samplePart";
 import { packsHref } from "@/components/studio/packsLink";
 import { RackKeys } from "../RackKeys";
 import {
@@ -213,6 +215,13 @@ export function FantomPage({ active }: { active: boolean }) {
   useEffect(() => {
     if (engine.current && loadedFor.current !== sceneIndex) ensure();
   }, [sceneIndex, ensure]);
+
+  // S15f: when this rack page comes into view, start fetching the current Scene's sample files (lowest zone's file first, then the rest, as SimEngine.load does),
+  // so the first tap finds them on the way. Files only: no audio starts. Skipped under Save-Data.
+  useEffect(() => {
+    if (!active || loadedFor.current === sceneIndex || wantsSaveData(navigator)) return;
+    prefetchSampleFiles(sampleInstrumentsOf(asPerformance(FANTOM_SCENES[sceneIndex])), true);
+  }, [active, sceneIndex]);
 
   const noteOn = useCallback(
     (note: number, velocity = 0.8) => {

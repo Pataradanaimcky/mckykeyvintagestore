@@ -16,6 +16,23 @@ import {
   type Adsr,
   type EnvStep,
 } from "@/lib/sim/sampler";
+import { createPrefetcher } from "@/lib/sim/prefetch";
+
+function fetchSampleFiles(instrument: string, kit = "FluidR3_GM") {
+  return fetchFirstSampleFile(sampleFileUrls(instrument, browserFormat(), kit), (url) => fetch(url));
+}
+
+/** S15f: FluidR3_GM files fetched ahead when a simulator rack page comes into view; `SamplePart.load` takes them. */
+const prefetched = createPrefetcher((instrument) => fetchSampleFiles(instrument));
+
+/**
+ * S15f (docs/SIMULATOR.md): start fetching these FluidR3_GM sample files now (the page's current
+ * Performance / Scene), all together or, with `firstAlone`, the first alone then the rest (FANTOM-0).
+ * Only the files are fetched; nothing is decoded and no audio starts.
+ */
+export function prefetchSampleFiles(instruments: readonly string[], firstAlone = false) {
+  prefetched.start(instruments, firstAlone);
+}
 
 /** What the engine needs from a sample part; the store's voice and the smplr fallback both give it. */
 export interface SampleVoice {
@@ -74,7 +91,7 @@ export class SamplePart implements SampleVoice {
 
   /** Fetches (site's trimmed copy first, S17, then the full file on gleitz.github.io) and decodes every recorded note; throws when none could be decoded. */
   async load(instrument: string, kit = "FluidR3_GM") {
-    const file = await fetchFirstSampleFile(sampleFileUrls(instrument, browserFormat(), kit), (url) => fetch(url));
+    const file = kit === "FluidR3_GM" ? await prefetched.take(instrument) : await fetchSampleFiles(instrument, kit);
     await Promise.allSettled(
       recordedNotes(file).map(async ({ midi, name }) => {
         const buf = await this.ctx.decodeAudioData(base64ToBuffer(base64Body(file[name])));

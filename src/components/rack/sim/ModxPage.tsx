@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { sampleInstrumentsOf, wantsSaveData } from "@/lib/sim/prefetch";
+import { prefetchSampleFiles } from "./samplePart";
 import { packsHref } from "@/components/studio/packsLink";
 import { OctaveSwitch, RackKeys } from "../RackKeys";
 import {
@@ -226,6 +228,13 @@ export function ModxPage({ active }: { active: boolean }) {
   useEffect(() => {
     if (engine.current && loadedFor.current !== perfIndex) ensure();
   }, [perfIndex, ensure]);
+
+  // S15f: when this rack page comes into view, start fetching the current Performance's sample files,
+  // so the first tap finds them on the way. Files only: no audio starts. Skipped under Save-Data.
+  useEffect(() => {
+    if (!active || loadedFor.current === perfIndex || wantsSaveData(navigator)) return;
+    prefetchSampleFiles(sampleInstrumentsOf(PERFORMANCES[perfIndex]));
+  }, [active, perfIndex]);
 
   const noteOn = useCallback(
     (note: number, velocity = SCREEN_VELOCITY) => {
