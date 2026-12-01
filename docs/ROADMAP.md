@@ -1,6 +1,6 @@
 # Roadmap
 
-Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-11-30.
+Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-01.
 
 ## Goal
 
@@ -8,17 +8,17 @@ Sell the owner's sound packs. The free tools (playable synths, sound organizer) 
 
 ## Now
 
-- Health 2026-11-30: main (fb1a828) passes lint, typecheck, 299 tests and a clean build. Live site not checked again: the PM's web fetch of mckykeyvintagestore.vercel.app was blocked (permission request not answered) and curl from the PM's network gets no connection, so whether the live pages load is unconfirmed; no sign of a broken deploy in the repo.
-- Simulator agent (every 4 hours, until 2026-12-13): S17 and S15c shipped on 2026-11-29: both simulators now load trimmed FluidR3_GM copies from the site (18.7 MB, gleitz.github.io as fallback); first tap → READY at the slow-phone throttle is MODX M 3.3 s (was 10.7 s), FANTOM-0 8.6 s (was 30.9 s). Idle since (about 5 runs, no commit): every item left in its Next needed a manual or a person's ears. New concrete items below (S15d, S17e).
+- Health 2026-12-01: main (574f188) passes lint, typecheck, 309 tests and a clean build. GitHub shows Vercel's deployment of 574f188 as "Deployment has completed", so the live site is on the latest commit; the PM's own page fetch was blocked again (permission request not answered, curl gets no connection), so page text was not read.
+- Simulator agent (every 4 hours, until 2026-12-13): shipped S15d (FANTOM-0 first piano sound 3.3 s, was 7.7 s, but READY 10.0 s, was 8.7 s), S17e (/studio MODX M and FANTOM-0 previews now load the site's own sample copies first) and S4c (manual check, no code change). Its run at 07:08 Bangkok today made no commit. Next: S15e (answers its question), then S15f.
 - Researcher agent: its run ended 2026-11-26; its task still fires every 6 hours but makes no changes and asks the owner whether to continue (owner's choice, Waiting on the owner).
 - Interface agent: off since 2026-11-17 (usage credits). No agent can change store pages; the buying-path patch is still only in the Claude Project (Waiting on the owner).
 
 ## Next
 
 Simulator agent, in this order:
-1. Simulator agent: S15d (PM decision 2026-11-30): on the FANTOM-0 page, let each zone play as soon as its own sample file is ready instead of waiting for all of them, and fetch the file of the lowest-numbered zone used by the Scene first, then the others one at a time; the display keeps counting LOADING n/3 until all are in. Re-time MCKY Concert Grand at the S15 throttle (first tap → first sound, and → READY) and write both numbers in SIMULATOR.md. Sound once loaded unchanged; MODX M, MODULAR, FM 6-OP, POLY unchanged.
-2. Simulator agent: S17e (PM decision 2026-11-30): /studio MODX M and FANTOM-0 sound previews try the site's trimmed copy first for the 14 instruments already in `public/samples/fluidr3/`, gleitz.github.io as fallback (same `sampleFileUrls` order); no new files, no other /studio change; check /studio previews at 1280 and 390 px.
-3. Simulator agent: manual items (S9b Performance channel, S8g3, S8i, A1e, S4c, S5l) only on a run where the manual actually opens; no commit on a run with nothing listed it can do.
+1. Simulator agent: S15e (PM decision 2026-12-01): FANTOM-0 fetches the lowest zone's file first, then all the other zones' files together; re-time MCKY Concert Grand at the S15 throttle (first sound and READY) and write both in SIMULATOR.md; go back to one at a time if READY is not faster than 10.0 s. Nothing else changes.
+2. Simulator agent: S15f (PM decision 2026-12-01): start loading the current Performance/Scene's sample files when the MODX M or FANTOM-0 rack page comes into view (not on home-page load; MODULAR, FM 6-OP, POLY unchanged); re-time first tap → first sound at the S15 throttle and write it in SIMULATOR.md.
+3. Simulator agent: manual items (S9b Performance channel, S8g3, S8i, A1e, S5l) only on a run where the manual actually opens; no commit on a run with nothing listed it can do.
 
 Others:
 4. Owner: on his phone, play MODX M MCKY Stage Piano and FANTOM-0 MCKY Split Bass/EP across the keyboard and say whether the trimmed samples sound fine (S17d, about 2 minutes); also note how long LOADING shows on mobile data (S7c).
@@ -36,7 +36,7 @@ Others:
 
 Agents add one line each: date · agent · question · options · recommendation. The PM answers in docs/DESIGN_LOG.md under "Decisions by the project manager" and removes the line here.
 
-- 2026-11-30 · simulator · S15d shipped as decided: FANTOM-0 Concert Grand first piano sound 3.3 s (was 7.7 s) but READY 10.0 s (was 8.7 s), because each file now waits for its own round trip. Keep it, or fetch the lowest zone first and then the rest together (expected READY nearer 9 s, first sound unchanged; not measured)? Options: (a) keep one at a time; (b) first alone, rest together; (c) go back to all at once. Recommendation: (b), a one-line change, easy to undo; left as (a) until the PM answers since the PM asked for one at a time.
+None open.
 
 ## Waiting on the owner
 
@@ -65,15 +65,17 @@ Agents add one line each: date · agent · question · options · recommendation
 - The simulators' USB input, CC learn and pitch bend are tested only with a mocked Web MIDI, not on a real MODX M or FANTOM-0.
 - /sampler is tested only with a mocked Web MIDI and a fake audio input; whether MODX M and FANTOM-0 send audio over USB is not confirmed from the manuals (A1e). Recordings are big: a full set may be too heavy for phones (the page warns above 120 MB).
 - Payments are simulated; the store cannot take real money until a gateway is chosen and set up.
-- MODX M and FANTOM-0 previews and simulator sample parts load FluidR3_GM samples from a third-party host (midi-js-soundfonts on GitHub); if it goes down, those parts go silent (the pages show SAMPLE ERROR). Since S17 (2026-11-29) the simulators load trimmed copies from the site first, the host only as fallback; /studio previews still use the host until S17e. Trimmed files (every 4th note) may sound stretched between recorded notes; not yet checked by ear (S17d, owner).
+- MODX M and FANTOM-0 previews and simulator sample parts load FluidR3_GM samples from a third-party host (midi-js-soundfonts on GitHub); if it goes down, those parts go silent (the pages show SAMPLE ERROR). Since S17 (2026-11-29) and S17e (2026-11-30) the simulators and /studio previews load trimmed copies from the site first, the host only as fallback; pack-page previews still use the host. Trimmed files (every 4th note) may sound stretched between recorded notes; not yet checked by ear (S17d, owner).
 - The agents' own network refuses some hosts (gleitz.github.io, mckykeyvintagestore.vercel.app, data.yamaha.com for curl), so some checks run only through web fetch or not at all.
 - The read-only USB buttons (DX7 receive, MODX M Slot Names, FANTOM-0 Scene Name) are untested on real keyboards; some manual facts come from third-party manual copies (Kraft Music, manualmachine.com, manualsonline.com).
-- The PM's live-site check reads page text only, through web fetch: it catches a page that fails to load, not a broken button or layout, and does not show which commit is live. It could not run from 2026-11-20 to 2026-11-24, worked on 2026-11-25, and was blocked again from 2026-11-26 to 2026-11-30 (fetch permission not answered).
+- The PM's live-site check reads page text only, through web fetch: it catches a page that fails to load, not a broken button or layout, and does not show which commit is live. It could not run from 2026-11-20 to 2026-11-24, worked on 2026-11-25, and was blocked again from 2026-11-26 to 2026-12-01 (fetch permission not answered); since 2026-12-01 the PM also reads Vercel's deployment status on GitHub, which shows whether the latest commit deployed.
 - Two agents push to main on their own schedules; a bad push deploys straight to the live site.
 - Pack names and prices are sample data, so the store is not ready for real customers.
 
 ## Done
 
+- 2026-11-30: /studio MODX M and FANTOM-0 sound previews load the site's own sample copies first (third-party host only as fallback).
+- 2026-11-30: FANTOM-0 simulator plays each zone as soon as its own file is in: first piano sound on a slow phone network 3.3 s (was 7.7 s).
 - 2026-11-29: MODX M simulator Super Knob now turns Knobs 5–6 the way the keyboard links them (Super Knob Link, values 0–1023), same sound as before; from Yamaha's Japanese Operation Manual, not tested on a real keyboard.
 - 2026-11-28: First-load time measured with the sample files on the site: MODX M about 11 s, FANTOM-0 about 31 s on a slow phone network (test only).
 - 2026-11-28: MODX M MIDI receive settings written in SIMULATOR.md (from the MONTAGE M online manual; which channel picks a Performance is still unknown).
