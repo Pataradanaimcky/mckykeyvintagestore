@@ -265,6 +265,17 @@ export function ModxPage({ active }: { active: boolean }) {
     skWasOpen.current = skView;
   }, [skView]);
 
+  // S14d: [SPLIT] stays on the panel, so focus stays there when Split Job or Part - Note opens, but EXIT,
+  // Done and × vanish with the screen and focus fell back to the top of the page. Return it to [SPLIT].
+  const splitBtnRef = useRef<HTMLButtonElement>(null);
+  const editOpen = splitJob !== null || rangeView !== null;
+  const editWasOpen = useRef(false);
+  useEffect(() => {
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (!editOpen && editWasOpen.current && lost) splitBtnRef.current?.focus();
+    editWasOpen.current = editOpen;
+  }, [editOpen]);
+
   // Load the new Performance's sounds once the engine exists.
   useEffect(() => {
     if (engine.current && loadedFor.current !== perfIndex) ensure();
@@ -906,6 +917,7 @@ export function ModxPage({ active }: { active: boolean }) {
                 SHIFT
               </button>
               <button
+                ref={splitBtnRef}
                 type="button"
                 className={`rack-preset shrink-0 ${shift ? "sim-shift-on" : ""}`}
                 onClick={pressSplit}
