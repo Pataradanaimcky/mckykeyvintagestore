@@ -252,6 +252,19 @@ export function ModxPage({ active }: { active: boolean }) {
     setUserSet(null);
   };
 
+  // S14c: opening the Super Knob screen removes the button that opened it, so keyboard focus fell back
+  // to the top of the page. Move focus to Knob 1's Link on open, and back to the open button on EXIT
+  // (only when focus was lost with the screen, so a Performance change from elsewhere does not move it).
+  const skOpenRef = useRef<HTMLButtonElement>(null);
+  const skFirstRef = useRef<HTMLButtonElement>(null);
+  const skWasOpen = useRef(false);
+  useEffect(() => {
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (skView && !skWasOpen.current) skFirstRef.current?.focus();
+    else if (!skView && skWasOpen.current && lost) skOpenRef.current?.focus();
+    skWasOpen.current = skView;
+  }, [skView]);
+
   // Load the new Performance's sounds once the engine exists.
   useEffect(() => {
     if (engine.current && loadedFor.current !== perfIndex) ensure();
@@ -643,6 +656,7 @@ export function ModxPage({ active }: { active: boolean }) {
                             {i + 1} {k.name}
                           </span>
                           <button
+                            ref={i === 0 ? skFirstRef : undefined}
                             type="button"
                             className={`sim-range-cell ${r.link ? "is-sel" : ""}`}
                             aria-pressed={r.link}
@@ -802,7 +816,7 @@ export function ModxPage({ active }: { active: boolean }) {
             )}
             {!splitJob && !rangeView && !skView && (
               <div className="sim-retry">
-                <button type="button" className="rack-mini" aria-label={MODX_LABELS.skOpen} onClick={() => setSkView(true)}>
+                <button ref={skOpenRef} type="button" className="rack-mini" aria-label={MODX_LABELS.skOpen} onClick={() => setSkView(true)}>
                   Motion Control › Super Knob
                 </button>
               </div>
