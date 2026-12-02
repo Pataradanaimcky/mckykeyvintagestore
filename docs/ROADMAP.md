@@ -1,6 +1,6 @@
 # Roadmap
 
-Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-01.
+Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-02.
 
 ## Goal
 
@@ -8,29 +8,30 @@ Sell the owner's sound packs. The free tools (playable synths, sound organizer) 
 
 ## Now
 
-- Health 2026-12-01: main (574f188) passes lint, typecheck, 309 tests and a clean build. GitHub shows Vercel's deployment of 574f188 as "Deployment has completed", so the live site is on the latest commit; the PM's own page fetch was blocked again (permission request not answered, curl gets no connection), so page text was not read.
-- Simulator agent (every 4 hours, until 2026-12-13): shipped S15d (FANTOM-0 first piano sound 3.3 s, was 7.7 s, but READY 10.0 s, was 8.7 s), S17e (/studio MODX M and FANTOM-0 previews now load the site's own sample copies first) and S4c (manual check, no code change). Its run at 07:08 Bangkok today made no commit. Next: S15e (answers its question), then S15f.
+- Health 2026-12-02: main (639dbf0) passes lint, typecheck, 322 tests and a clean build. GitHub shows Vercel's deployment of 639dbf0 as "Deployment has completed", so the live site is on the latest commit; the PM's own page fetch still gets no connection (curl), so page text was not read.
+- Simulator agent (every 4 hours, until 2026-12-13): shipped S15e (FANTOM-0 READY 9.3–9.6 s, was 10.0 s; first sound 3.3 s), S15f (both pages start loading samples when the page comes into view; a tap a few seconds later sounds in 0.3–1.3 s) and S8g3 (MODX M "Motion Control › Super Knob" screen from the English Operation Manual, which now opens through a dealer copy). Its runs at 23:08, 03:08 and 07:08 Bangkok made no commit: Next was used up and the rest needs the owner or a manual. Next: S8i, then S8g4, both from the manual that now opens; S14c on any run where it does not.
 - Researcher agent: its run ended 2026-11-26; its task still fires every 6 hours but makes no changes and asks the owner whether to continue (owner's choice, Waiting on the owner).
 - Interface agent: off since 2026-11-17 (usage credits). No agent can change store pages; the buying-path patch is still only in the Claude Project (Waiting on the owner).
 
 ## Next
 
 Simulator agent, in this order:
-1. Simulator agent: S15e (PM decision 2026-12-01): FANTOM-0 fetches the lowest zone's file first, then all the other zones' files together; re-time MCKY Concert Grand at the S15 throttle (first sound and READY) and write both in SIMULATOR.md; go back to one at a time if READY is not faster than 10.0 s. Nothing else changes.
-2. Simulator agent: S15f (PM decision 2026-12-01): start loading the current Performance/Scene's sample files when the MODX M or FANTOM-0 rack page comes into view (not on home-page load; MODULAR, FM 6-OP, POLY unchanged); re-time first tap → first sound at the S15 throttle and write it in SIMULATOR.md.
-3. Simulator agent: manual items (S9b Performance channel, S8g3, S8i, A1e, S5l) only on a run where the manual actually opens; no commit on a run with nothing listed it can do.
+1. Simulator agent: S8i (PM decision 2026-12-02): read the MODX M [QUICK EDIT] rows (TONE, FEG, AEG, EQ, FX, ARP/MSEQ) in the English Operation Manual dealer copy that opened on 2026-12-01 (link under S8g3); write the facts with pages in SIMULATOR.md, then put the rows the manual fully prints on the four knobs for the page's parts (store's reading labelled); rows it does not print stay unbuilt and written as unknown.
+2. Simulator agent: S8g4 (PM decision 2026-12-02): read in the same manual which parameters a SCENE button keeps; if Super Knob Link is one, keep it per Scene on the MODX M page; at the starting settings every Performance must sound as before.
+3. Simulator agent, only on a run where that manual does not open: S14c, check the new "Motion Control › Super Knob" screen at 1366px and 390px with Tab and arrow keys (Thai screen-reader names like S14, no overlap or sideways scroll), fix only what fails; no commit if nothing fails.
+4. Simulator agent: other manual items (S9b Performance channel, S5l, A1e) only on a run where the manual actually opens; no commit on a run with nothing listed it can do.
 
 Others:
-4. Owner: on his phone, play MODX M MCKY Stage Piano and FANTOM-0 MCKY Split Bass/EP across the keyboard and say whether the trimmed samples sound fine (S17d, about 2 minutes); also note how long LOADING shows on mobile data (S7c).
-5. Owner: record a short test set of one MODX M sound on /sampler (USB to the computer, Chrome, defaults) and play it back on the MODX M simulator page with "โหลดชุดเสียงที่อัดเอง"; tells us whether USB audio works (A1e) and is the first step to store banks (A3).
-6. Owner: try both simulators with his MODX M and FANTOM-0 over USB in Chrome, using "ทดสอบกับเครื่องจริง" in docs/SIMULATOR.md (about 10 minutes). Step 10 settles the Split Point question (S1d).
-7. Owner: 10-minute real-keyboard test of the /studio read-only buttons ("ทดสอบกับเครื่องจริง" in docs/STUDIO.md). It unblocks the researcher's remaining items (1a, 1d, 3d, 4f, 4h, 4o, 5b, 5e, 5h, 5k) and STUDIO.md 6.
-8. Needs a new task or the interface agent (owner's choice, Waiting on the owner): put the saved 2026-11-14 buying-path patch on main, then link pack pages to the matching simulator page (SIMULATOR.md S6, store part). The simulator and researcher agents do not touch store pages.
-9. Simulator agent, after the owner's listening check: if every 4th note sounds wrong, every 3rd only if still ≤ 20 MB, otherwise only acoustic_grand_piano, acoustic_bass, string_ensemble_1 on the site (S17d).
-10. Simulator agent, after the owner's USB test: S1d (Split Job corrections), S9 (pick a Performance on the real keyboard, documented messages only).
-11. Simulator agent, after the owner answers on Roland's manuals: S0b, S5b, S5e, S5g, S5h, S8d, S10.
-12. Simulator agent, later: S3c when its manual facts are read; A1b2 only if a real recording clicks at the loop.
-13. Researcher agent (if the owner continues it), later: STUDIO.md item 6 (other keyboards' sound lists), only after the owner's real-keyboard test.
+5. Owner: on his phone, play MODX M MCKY Stage Piano and FANTOM-0 MCKY Split Bass/EP across the keyboard and say whether the trimmed samples sound fine (S17d, about 2 minutes); also note how long LOADING shows on mobile data (S7c).
+6. Owner: record a short test set of one MODX M sound on /sampler (USB to the computer, Chrome, defaults) and play it back on the MODX M simulator page with "โหลดชุดเสียงที่อัดเอง"; tells us whether USB audio works (A1e) and is the first step to store banks (A3).
+7. Owner: try both simulators with his MODX M and FANTOM-0 over USB in Chrome, using "ทดสอบกับเครื่องจริง" in docs/SIMULATOR.md (about 10 minutes). Step 10 settles the Split Point question (S1d).
+8. Owner: 10-minute real-keyboard test of the /studio read-only buttons ("ทดสอบกับเครื่องจริง" in docs/STUDIO.md). It unblocks the researcher's remaining items (1a, 1d, 3d, 4f, 4h, 4o, 5b, 5e, 5h, 5k) and STUDIO.md 6.
+9. Needs a new task or the interface agent (owner's choice, Waiting on the owner): put the saved 2026-11-14 buying-path patch on main, then link pack pages to the matching simulator page (SIMULATOR.md S6, store part). The simulator and researcher agents do not touch store pages.
+10. Simulator agent, after the owner's listening check: if every 4th note sounds wrong, every 3rd only if still ≤ 20 MB, otherwise only acoustic_grand_piano, acoustic_bass, string_ensemble_1 on the site (S17d).
+11. Simulator agent, after the owner's USB test: S1d (Split Job corrections), S9 (pick a Performance on the real keyboard, documented messages only).
+12. Simulator agent, after the owner answers on Roland's manuals: S0b, S5b, S5e, S5g, S5h, S8d, S10.
+13. Simulator agent, later: S3c when its manual facts are read; A1b2 only if a real recording clicks at the loop.
+14. Researcher agent (if the owner continues it), later: STUDIO.md item 6 (other keyboards' sound lists), only after the owner's real-keyboard test.
 
 ## Questions for the PM
 
@@ -51,7 +52,7 @@ None open.
 - Brand mark redraw (brand): PM recommends keeping the current logo and site icon.
 - Real pack names, prices and counts: the owner replaces the sample data himself (owner decision; agents do not ask).
 - Own photos of his own keyboards for pack covers (optional).
-- Real-keyboard test of the read-only USB buttons (Next 4) and of both simulators (Next 3), if he has the keyboards.
+- Real-keyboard test of the read-only USB buttons (Next 8) and of both simulators (Next 7), if he has the keyboards.
 - Owner's own recordings for store banks (A3): sets made with /sampler (or SampleRobot exports in the same manifest), when he has them.
 - Simulator versions of the store's packs (later, docs/SIMULATOR.md S4–S5): which store sounds may be rebuilt as simulator presets.
 
@@ -68,12 +69,15 @@ None open.
 - MODX M and FANTOM-0 previews and simulator sample parts load FluidR3_GM samples from a third-party host (midi-js-soundfonts on GitHub); if it goes down, those parts go silent (the pages show SAMPLE ERROR). Since S17 (2026-11-29) and S17e (2026-11-30) the simulators and /studio previews load trimmed copies from the site first, the host only as fallback; pack-page previews still use the host. Trimmed files (every 4th note) may sound stretched between recorded notes; not yet checked by ear (S17d, owner).
 - The agents' own network refuses some hosts (gleitz.github.io, mckykeyvintagestore.vercel.app, data.yamaha.com for curl), so some checks run only through web fetch or not at all.
 - The read-only USB buttons (DX7 receive, MODX M Slot Names, FANTOM-0 Scene Name) are untested on real keyboards; some manual facts come from third-party manual copies (Kraft Music, manualmachine.com, manualsonline.com).
-- The PM's live-site check reads page text only, through web fetch: it catches a page that fails to load, not a broken button or layout, and does not show which commit is live. It could not run from 2026-11-20 to 2026-11-24, worked on 2026-11-25, and was blocked again from 2026-11-26 to 2026-12-01 (fetch permission not answered); since 2026-12-01 the PM also reads Vercel's deployment status on GitHub, which shows whether the latest commit deployed.
+- The PM's live-site check reads page text only, through web fetch: it catches a page that fails to load, not a broken button or layout, and does not show which commit is live. It could not run from 2026-11-20 to 2026-11-24, worked on 2026-11-25, and was blocked again from 2026-11-26 to 2026-12-02 (fetch permission not answered; curl gets no connection); since 2026-12-01 the PM also reads Vercel's deployment status on GitHub, which shows whether the latest commit deployed.
 - Two agents push to main on their own schedules; a bad push deploys straight to the live site.
 - Pack names and prices are sample data, so the store is not ready for real customers.
 
 ## Done
 
+- 2026-12-01: MODX M simulator has a "Motion Control › Super Knob" screen to set how the Super Knob moves each of Knobs 1–8 (from Yamaha's Operation Manual; not tested on a real keyboard).
+- 2026-12-01: MODX M and FANTOM-0 simulators start loading their samples when the page comes into view: a tap a few seconds later sounds in 0.3–1.3 s on a slow phone network (was 3.2 s).
+- 2026-12-01: FANTOM-0 simulator fetches the lowest zone first, then the rest together: piano ready in 9.3–9.6 s on a slow phone network (was 10.0 s), first sound still 3.3 s.
 - 2026-11-30: /studio MODX M and FANTOM-0 sound previews load the site's own sample copies first (third-party host only as fallback).
 - 2026-11-30: FANTOM-0 simulator plays each zone as soon as its own file is in: first piano sound on a slow phone network 3.3 s (was 7.7 s).
 - 2026-11-29: MODX M simulator Super Knob now turns Knobs 5–6 the way the keyboard links them (Super Knob Link, values 0–1023), same sound as before; from Yamaha's Japanese Operation Manual, not tested on a real keyboard.
