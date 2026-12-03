@@ -72,6 +72,13 @@ export interface Scene {
   /** Muted parts. */
   mutes: boolean[];
   knob: number;
+  /**
+   * S8g4: Super Knob Link On/Off of Knobs 1–8 kept in the scene (Scene › Memory Switch
+   * "Super Knob Link", MODX M Operation Manual Ja pp. 98–99). Missing = the scene does not keep
+   * them, so a recall leaves the Links as they are (the page's default scenes; Yamaha's default
+   * Memory Switch settings are not printed).
+   */
+  links?: boolean[];
 }
 
 export interface Performance {
@@ -464,11 +471,27 @@ export function scenesOf(perf: Performance): Scene[] {
   return out;
 }
 
-/** Stores the current faders, mutes and knob into one scene slot. */
-export function storeScene(scenes: readonly Scene[], slot: number, levels: readonly number[], mutes: readonly boolean[], knob: number): Scene[] {
+/** Stores the current faders, mutes and knob (and, when given, the Super Knob Links) into one scene slot. */
+export function storeScene(
+  scenes: readonly Scene[],
+  slot: number,
+  levels: readonly number[],
+  mutes: readonly boolean[],
+  knob: number,
+  links?: readonly boolean[],
+): Scene[] {
   const next = scenes.slice();
-  next[slot] = { levels: levels.slice(), mutes: mutes.slice(), knob: clamp01(knob) };
+  next[slot] = { levels: levels.slice(), mutes: mutes.slice(), knob: clamp01(knob), ...(links ? { links: links.slice() } : {}) };
   return next;
+}
+
+/** The Super Knob Link On/Off of Knobs 1–8 now, as a scene keeps them (S8g4). */
+export const superKnobLinksOf = (s: SuperKnobSettings): boolean[] => s.ranges.map((r) => r.link);
+
+/** The Super Knob screen settings after a scene recall: a scene that kept Links puts them back; values and Mid Position stay. */
+export function withSceneLinks(s: SuperKnobSettings, scene: Scene): SuperKnobSettings {
+  if (!scene.links) return s;
+  return { ...s, ranges: s.ranges.map((r, i) => ({ ...r, link: scene.links?.[i] ?? r.link })) };
 }
 
 /**
@@ -480,9 +503,9 @@ export function pressScene(
   scenes: readonly Scene[],
   slot: number,
   shift: boolean,
-  now: { levels: readonly number[]; mutes: readonly boolean[]; knob: number },
+  now: { levels: readonly number[]; mutes: readonly boolean[]; knob: number; links?: readonly boolean[] },
 ): { scenes: Scene[]; recall: Scene | null } {
-  if (shift) return { scenes: storeScene(scenes, slot, now.levels, now.mutes, now.knob), recall: null };
+  if (shift) return { scenes: storeScene(scenes, slot, now.levels, now.mutes, now.knob, now.links), recall: null };
   return { scenes: scenes.slice(), recall: scenes[slot] ?? null };
 }
 

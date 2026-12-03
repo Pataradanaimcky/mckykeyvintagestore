@@ -40,6 +40,8 @@ import {
   pressKnobPosition,
   pressPartSelect,
   pressScene,
+  superKnobLinksOf,
+  withSceneLinks,
   pressSplitGroup,
   rangeFromKnob,
   rangesOf,
@@ -369,14 +371,18 @@ export function ModxPage({ active }: { active: boolean }) {
   );
 
   const applyScenePress = (i: number, store: boolean) => {
-    const r = pressScene(scenes, i, store, { levels, mutes, knob });
+    const r = pressScene(scenes, i, store, { levels, mutes, knob, links: superKnobLinksOf(sk) });
     setScenes(r.scenes);
     setScene(i);
     const s = r.recall;
     if (!s) return;
     setLevels((l) => l.map((v, p) => s.levels[p] ?? v));
     setMutes((m) => m.map((v, p) => s.mutes[p] ?? v));
-    setSuperKnob(s.knob);
+    // S8g4: a scene that kept Super Knob Link puts the Links back, then the Super Knob moves the linked knobs.
+    const nextSk = withSceneLinks(sk, s);
+    setSk(nextSk);
+    setKnob(s.knob);
+    setAssignValues((a) => knobsAtSuperKnob(withSuperKnobSettings(linkedKnobsOf(perf), nextSk), s.knob, a, nextSk.mid));
   };
   const recallScene = (i: number) => {
     applyScenePress(i, shift);
@@ -728,7 +734,7 @@ export function ModxPage({ active }: { active: boolean }) {
                   แตะ Link เพื่อให้ Knob หมุนตาม Super Knob · แตะช่อง Left / Mid / Right แล้วหมุน DATA หรือกด INC / DEC (0–1023) · Mid Position Off = ไม่ใช้ Mid
                 </p>
                 <p className="rack-hint leading-snug">
-                  ชื่อและช่วงค่าตามคู่มือ MODX M หน้า 85–86 · เส้นตรงระหว่างจุด, ค่าแยกของแต่ละ Knob และการที่ Knob ขยับทันทีหลังแก้ค่า เป็นการอ่านของร้าน · ค่าหายเมื่อเปลี่ยน Performance และไม่ได้เก็บใน SCENE
+                  ชื่อและช่วงค่าตามคู่มือ MODX M หน้า 85–86 · เส้นตรงระหว่างจุด, ค่าแยกของแต่ละ Knob และการที่ Knob ขยับทันทีหลังแก้ค่า เป็นการอ่านของร้าน · ค่าหายเมื่อเปลี่ยน Performance · SHIFT + SCENE เก็บ Link ของ Knob 1–8 ด้วย (Scene › Memory Switch, คู่มือหน้า 98–99) ส่วน Left / Mid / Right และ Mid Position ไม่ได้เก็บ
                 </p>
               </div>
             ) : rangeView ? (
@@ -902,7 +908,7 @@ export function ModxPage({ active }: { active: boolean }) {
             </div>
           </div>
 
-          {/* Scene buttons. As on the keyboard, [SHIFT] + SCENE stores the current faders, mutes and knob. */}
+          {/* Scene buttons. As on the keyboard, [SHIFT] + SCENE stores the current faders, mutes, knob and Super Knob Links (S8g4). */}
           <div className="rack-panel col-span-6 md:col-span-3">
             <p className="rack-title">SCENE</p>
             <div className="grid grid-cols-4 gap-1" role="group" aria-label="Scene">
