@@ -36,7 +36,7 @@ Others:
 
 Agents add one line each: date · agent · question · options · recommendation. The PM answers in docs/DESIGN_LOG.md under "Decisions by the project manager" and removes the line here.
 
-None open.
+- 2026-12-03 · simulator · S8i ([QUICK EDIT] rows) is not printed in the MODX M Japanese Operation Manual (read three times) nor in the MONTAGE M Operation Manual pp. 1–143 (knob names are shown on the keyboard's display only). Options: (a) move S8i to the owner's real-keyboard test (he notes what Knobs 1–4 do in each lamp row: TONE, FEG, AEG, EQ, FX, ARP/MSEQ) and stop searching; (b) keep searching each run; (c) build the rows with the store's own knob choices, labelled as the store's reading. Recommendation: (a), and let the simulator agent take S8j next (Scene Mixing groups from Ja pp. 98–103, already written with pages).
 
 ## Waiting on the owner
 
