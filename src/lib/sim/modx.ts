@@ -79,6 +79,77 @@ export interface Scene {
    * Memory Switch settings are not printed).
    */
   links?: boolean[];
+  /**
+   * S8j: the scene's Memory Switches for the groups this page has (Scene screen, MODX M Operation
+   * Manual Ja p. 98). Missing = the page's earlier behaviour: Super Knob and Mixing On, Super Knob
+   * Link On only when the scene kept Links (see `sceneMemoryOf`).
+   */
+  memory?: SceneMemory;
+}
+
+/**
+ * Memory Switch items on the Scene screen, in the manual's order ([PERFORMANCE (HOME)] → Scene,
+ * Operation Manual Ja p. 98, values Off / On). `page` = the group this page has; the others
+ * (Arpeggio, Motion Sequencer, Keyboard Control, Amplitude EG, Arp/MS FX) are not on this page.
+ * Yamaha's default switch settings are not printed.
+ */
+export const MEMORY_SWITCHES = [
+  { name: "Arpeggio", page: null },
+  { name: "Motion Sequencer", page: null },
+  { name: "Super Knob", page: "superKnob" },
+  { name: "Super Knob Link", page: "superKnobLink" },
+  { name: "Mixing", page: "mixing" },
+  { name: "Keyboard Control", page: null },
+  { name: "Amplitude EG", page: null },
+  { name: "Arp/MS FX", page: null },
+] as const;
+
+/** The Memory Switches of the groups this page has. Mixing here is only Part Volume (fader) and Part Mute (pp. 100–101). */
+export interface SceneMemory {
+  superKnob: boolean;
+  superKnobLink: boolean;
+  mixing: boolean;
+}
+export type MemoryGroup = keyof SceneMemory;
+
+/** A scene's Memory Switches; a scene without them keeps what the page kept before S8j. */
+export const sceneMemoryOf = (scene: Scene): SceneMemory =>
+  scene.memory ?? { superKnob: true, superKnobLink: !!scene.links, mixing: true };
+
+/**
+ * Sets one Memory Switch of one scene. On the keyboard an edit on the Scene screen is recorded to the
+ * selected scene (p. 98), so turning a switch On records the group's current values into it (store's
+ * reading); Off keeps the values but a recall no longer uses them.
+ */
+export function setSceneMemory(
+  scenes: readonly Scene[],
+  slot: number,
+  group: MemoryGroup,
+  on: boolean,
+  now: { levels: readonly number[]; mutes: readonly boolean[]; knob: number; links: readonly boolean[] },
+): Scene[] {
+  const s = scenes[slot];
+  if (!s) return scenes.slice();
+  const next: Scene = { ...s, memory: { ...sceneMemoryOf(s), [group]: on } };
+  if (on && group === "mixing") {
+    next.levels = now.levels.slice();
+    next.mutes = now.mutes.slice();
+  }
+  if (on && group === "superKnob") next.knob = clamp01(now.knob);
+  if (on && group === "superKnobLink") next.links = now.links.slice();
+  const out = scenes.slice();
+  out[slot] = next;
+  return out;
+}
+
+/** What a recall of this scene changes: only the groups whose Memory Switch is On. */
+export function sceneRecall(scene: Scene): { levels?: number[]; mutes?: boolean[]; knob?: number; links?: boolean[] } {
+  const m = sceneMemoryOf(scene);
+  return {
+    ...(m.mixing ? { levels: scene.levels, mutes: scene.mutes } : {}),
+    ...(m.superKnob ? { knob: scene.knob } : {}),
+    ...(m.superKnobLink && scene.links ? { links: scene.links } : {}),
+  };
 }
 
 export interface Performance {
@@ -481,7 +552,14 @@ export function storeScene(
   links?: readonly boolean[],
 ): Scene[] {
   const next = scenes.slice();
-  next[slot] = { levels: levels.slice(), mutes: mutes.slice(), knob: clamp01(knob), ...(links ? { links: links.slice() } : {}) };
+  const memory = scenes[slot]?.memory;
+  next[slot] = {
+    levels: levels.slice(),
+    mutes: mutes.slice(),
+    knob: clamp01(knob),
+    ...(links ? { links: links.slice() } : {}),
+    ...(memory ? { memory: { ...memory } } : {}),
+  };
   return next;
 }
 
@@ -490,8 +568,9 @@ export const superKnobLinksOf = (s: SuperKnobSettings): boolean[] => s.ranges.ma
 
 /** The Super Knob screen settings after a scene recall: a scene that kept Links puts them back; values and Mid Position stay. */
 export function withSceneLinks(s: SuperKnobSettings, scene: Scene): SuperKnobSettings {
-  if (!scene.links) return s;
-  return { ...s, ranges: s.ranges.map((r, i) => ({ ...r, link: scene.links?.[i] ?? r.link })) };
+  const links = sceneRecall(scene).links;
+  if (!links) return s;
+  return { ...s, ranges: s.ranges.map((r, i) => ({ ...r, link: links[i] ?? r.link })) };
 }
 
 /**

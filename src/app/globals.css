@@ -2010,6 +2010,16 @@ html.js [data-reveal].is-in {
   opacity: 0.35;
 }
 /* S2f: retry button under the display after SAMPLE ERROR. */
+/* S8j: Scene › Memory rows (name, On/Off). */
+.sim-mem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.6rem;
+  align-items: center;
+  gap: 0.25rem;
+}
+.sim-mem > span:last-child {
+  text-align: center;
+}
 .sim-retry {
   display: flex;
   flex-wrap: wrap;

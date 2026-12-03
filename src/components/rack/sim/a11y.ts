@@ -28,6 +28,10 @@ export const MODX_LABELS = {
   skMidPosition: (v: string) => `เลือก Mid Position ตอนนี้ ${v}`,
   skData: "ปุ่มหมุน DATA ตั้งค่าที่เลือกในหน้า Super Knob ใช้ลูกศรเพื่อหมุน",
   skExit: "EXIT ออกจากหน้า Super Knob",
+  sceneOpen: "เปิดหน้า Scene ตั้ง Memory Switch ว่า SCENE ที่เลือกเก็บอะไรบ้าง",
+  sceneExit: "EXIT ออกจากหน้า Scene",
+  memorySwitch: (name: string, n: number, on: boolean) => `Memory Switch ${name} ของ SCENE ${n} ตอนนี้${on ? "เปิด" : "ปิด"} กดเพื่อสลับ`,
+  memoryMissing: (name: string) => `${name} ยังไม่มีในหน้านี้`,
   scene: (n: number, store: boolean) => (store ? `เก็บค่าปัจจุบันไว้ที่ SCENE ${n}` : `เรียก SCENE ${n}`),
   readyMap: "ใช้เลข CC ตามเอกสาร Yamaha กับปุ่มบนหน้า ยังไม่ได้ทดสอบกับเครื่องจริง",
 } as const;

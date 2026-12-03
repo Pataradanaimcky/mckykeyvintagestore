@@ -40,6 +40,10 @@ import {
   pressKnobPosition,
   pressPartSelect,
   pressScene,
+  sceneMemoryOf,
+  sceneRecall,
+  setSceneMemory,
+  MEMORY_SWITCHES,
   superKnobLinksOf,
   withSceneLinks,
   pressSplitGroup,
@@ -125,6 +129,8 @@ export function ModxPage({ active }: { active: boolean }) {
   // The Super Knob screen (S8g3) can change each knob's Link and Value Left / Mid / Right.
   const [sk, setSk] = useState<SuperKnobSettings>(() => superKnobSettingsOf(linkedKnobsOf(perf)));
   const [skView, setSkView] = useState(false);
+  // S8j: the Scene screen ([PERFORMANCE (HOME)] → Scene, Operation Manual Ja p. 98) with the Memory Switches.
+  const [sceneView, setSceneView] = useState(false);
   const [skFocus, setSkFocus] = useState<{ knob: number; field: SuperKnobField | "pos" }>({ knob: 4, field: "left" });
   const assigns = withSuperKnobSettings(linkedKnobsOf(perf), sk);
   const [assignValues, setAssignValues] = useState<number[]>(() => assignStartsOf(linkedKnobsOf(perf)));
@@ -233,6 +239,7 @@ export function ModxPage({ active }: { active: boolean }) {
     setAssignValues(assignStartsOf(linkedKnobsOf(p)));
     setSk(superKnobSettingsOf(linkedKnobsOf(p)));
     setSkView(false);
+    setSceneView(false);
     setKnobPositions(KNOB_POSITION_DEFAULTS.slice());
     setScenes(scenesOf(p));
     setScene(0);
@@ -266,6 +273,16 @@ export function ModxPage({ active }: { active: boolean }) {
     else if (!skView && skWasOpen.current && lost) skOpenRef.current?.focus();
     skWasOpen.current = skView;
   }, [skView]);
+  // S8j: same focus handling for the Scene screen.
+  const sceneOpenRef = useRef<HTMLButtonElement>(null);
+  const sceneFirstRef = useRef<HTMLButtonElement>(null);
+  const sceneWasOpen = useRef(false);
+  useEffect(() => {
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (sceneView && !sceneWasOpen.current) sceneFirstRef.current?.focus();
+    else if (!sceneView && sceneWasOpen.current && lost) sceneOpenRef.current?.focus();
+    sceneWasOpen.current = sceneView;
+  }, [sceneView]);
 
   // S14d: [SPLIT] stays on the panel, so focus stays there when Split Job or Part - Note opens, but EXIT,
   // Done and × vanish with the screen and focus fell back to the top of the page. Return it to [SPLIT].
@@ -376,13 +393,16 @@ export function ModxPage({ active }: { active: boolean }) {
     setScene(i);
     const s = r.recall;
     if (!s) return;
-    setLevels((l) => l.map((v, p) => s.levels[p] ?? v));
-    setMutes((m) => m.map((v, p) => s.mutes[p] ?? v));
+    // S8j: only the groups whose Memory Switch is On change (Scene screen, Operation Manual Ja p. 98).
+    const got = sceneRecall(s);
+    if (got.levels) setLevels((l) => l.map((v, p) => got.levels?.[p] ?? v));
+    if (got.mutes) setMutes((m) => m.map((v, p) => got.mutes?.[p] ?? v));
     // S8g4: a scene that kept Super Knob Link puts the Links back, then the Super Knob moves the linked knobs.
     const nextSk = withSceneLinks(sk, s);
+    const nextKnob = got.knob ?? knob;
     setSk(nextSk);
-    setKnob(s.knob);
-    setAssignValues((a) => knobsAtSuperKnob(withSuperKnobSettings(linkedKnobsOf(perf), nextSk), s.knob, a, nextSk.mid));
+    setKnob(nextKnob);
+    setAssignValues((a) => knobsAtSuperKnob(withSuperKnobSettings(linkedKnobsOf(perf), nextSk), nextKnob, a, nextSk.mid));
   };
   const recallScene = (i: number) => {
     applyScenePress(i, shift);
@@ -411,6 +431,7 @@ export function ModxPage({ active }: { active: boolean }) {
   const pressSplit = () => {
     setKeyEntry(false);
     setSkView(false);
+    setSceneView(false);
     if (shift) {
       setSplitJob(null);
       setRangeView("note");
@@ -649,6 +670,56 @@ export function ModxPage({ active }: { active: boolean }) {
                 </p>
                 <p className="rack-hint leading-snug">คู่มือไม่ได้บอกว่า Group ไหนอยู่ช่วงคีย์ไหน หน้านี้เรียง A จากคีย์ต่ำขึ้นไป และให้คีย์ Split Point อยู่กลุ่มบน เป็นการตีความของร้าน</p>
               </div>
+            ) : sceneView ? (
+              <div className="flex flex-col gap-2">
+                <div className="rack-lcd sim-display">
+                  <div className="rack-lcd-row">
+                    <span className="truncate">Scene › Memory</span>
+                    <span className="rack-lcd-small">SCENE {scene + 1}</span>
+                  </div>
+                  <ol className="sim-ranges">
+                    {MEMORY_SWITCHES.map((m, i) => {
+                      const on = m.page ? sceneMemoryOf(scenes[scene])[m.page] : null;
+                      const group = m.page;
+                      return (
+                        <li key={m.name} className="sim-mem">
+                          <span className="truncate">{m.name}</span>
+                          {group && on !== null ? (
+                            <button
+                              ref={i === 2 ? sceneFirstRef : undefined}
+                              type="button"
+                              className={`sim-range-cell ${on ? "is-sel" : ""}`}
+                              aria-pressed={on}
+                              aria-label={MODX_LABELS.memorySwitch(m.name, scene + 1, on)}
+                              onClick={() =>
+                                setScenes((sc) => setSceneMemory(sc, scene, group, !on, { levels, mutes, knob, links: superKnobLinksOf(sk) }))
+                              }
+                            >
+                              {on ? "On" : "Off"}
+                            </button>
+                          ) : (
+                            <span className="rack-lcd-small">
+                              <span aria-hidden="true">—</span>
+                              <span className="sr-only">{MODX_LABELS.memoryMissing(m.name)}</span>
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button type="button" className="rack-mini ml-auto" aria-label={MODX_LABELS.sceneExit} onClick={() => setSceneView(false)}>
+                    EXIT
+                  </button>
+                </div>
+                <p className="rack-hint leading-snug">
+                  Memory On = SCENE {scene + 1} เก็บและเรียกส่วนนั้น · Off = กด SCENE แล้วส่วนนั้นไม่เปลี่ยน · เปิด On = เก็บค่าตอนนี้ของส่วนนั้นไว้ใน SCENE ทันที · กด SCENE 1–8 เพื่อเลือก SCENE
+                </p>
+                <p className="rack-hint leading-snug">
+                  ชื่อรายการตามคู่มือ MODX M หน้า 98 · Mixing ในหน้านี้มีแค่ Volume (สไลเดอร์ PART) และ Mute ส่วน Pan, Send, Cutoff ฯลฯ (หน้า 100–101) ยังไม่มี · — = ส่วนที่หน้านี้ยังไม่มี · ค่าเริ่มต้นของ Memory Switch คู่มือไม่ได้บอก ค่าเริ่มต้นในหน้านี้เป็นของร้าน · เปิด On แล้วเก็บค่าทันที เป็นการอ่านของร้าน
+                </p>
+              </div>
             ) : skView ? (
               <div className="flex flex-col gap-2">
                 <div className="rack-lcd sim-display">
@@ -831,14 +902,17 @@ export function ModxPage({ active }: { active: boolean }) {
                 </div>
               </div>
             )}
-            {!splitJob && !rangeView && !skView && (
+            {!splitJob && !rangeView && !skView && !sceneView && (
               <div className="sim-retry">
                 <button ref={skOpenRef} type="button" className="rack-mini" aria-label={MODX_LABELS.skOpen} onClick={() => setSkView(true)}>
                   Motion Control › Super Knob
                 </button>
+                <button ref={sceneOpenRef} type="button" className="rack-mini" aria-label={MODX_LABELS.sceneOpen} onClick={() => setSceneView(true)}>
+                  Scene
+                </button>
               </div>
             )}
-            {!splitJob && !rangeView && !skView && (
+            {!splitJob && !rangeView && !skView && !sceneView && (
               <UserSetLoader
                 target={`PART ${selected + 1}`}
                 canLoad={part?.engine === "AWM2" && !!part.gm}
