@@ -69,7 +69,7 @@ export const MODX_HOW_TO: HowToSection[] = [
 ];
 
 export const FANTOM_HOW_TO: HowToSection[] = [
-  playSection("OCTAVE และ TRANSPOSE ใต้ KEYS เลื่อนเฉพาะคีย์บนจอและคีย์คอมพิวเตอร์ ไม่เลื่อนโน้ตจากคีย์บอร์ด USB"),
+  playSection("OCTAVE DOWN / UP = ทีละอ็อกเทฟ · TRANSPOSE ค้าง + DOWN / UP = ทีละครึ่งเสียง (บนจอแตะ TRANSPOSE ครั้งเดียว) · DOWN กับ UP พร้อมกัน = ค่าเดิม · เลื่อนเฉพาะคีย์บนจอและคีย์คอมพิวเตอร์"),
   {
     heading: "Scene และ ZONE",
     lines: [

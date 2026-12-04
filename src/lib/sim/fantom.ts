@@ -463,10 +463,12 @@ export const pickCurrentZone = (current: number, index: number, zoneCount: numbe
   Number.isInteger(index) && index >= 0 && index < Math.min(zoneCount, PANEL_ZONES) ? index : current;
 
 /**
- * Octave and Transpose for the keys (Owner's Manual p. 18): octave ±3, transpose −5 to +6 semitones.
+ * Octave and Transpose for the keys (Owner's Manual pp. 8, 18): octave ±3, transpose −5 to +6 semitones.
  * Here they shift only the on-screen and computer keys; a USB keyboard plays the notes it sends.
- * Which buttons the keyboard uses for each step is not in the stored notes, so the page's −/+ pairs
- * are the store's own.
+ * Buttons as the Owner's Manual prints them (p. 18): OCTAVE [DOWN] / [UP] step the octave; hold
+ * [TRANSPOSE] and press OCTAVE [DOWN] / [UP] to step the transpose; [DOWN] and [UP] pressed together
+ * return to the original setting (with [TRANSPOSE] held: the transpose). Whether either is kept per
+ * Scene is not printed, so on the page both stay when the Scene changes (store's reading).
  */
 export const OCTAVE_RANGE = { min: -3, max: 3 } as const;
 export const TRANSPOSE_RANGE = { min: -5, max: 6 } as const;
@@ -475,4 +477,18 @@ export const stepKeyShift = (value: number, delta: number, range: { min: number;
   Math.min(range.max, Math.max(range.min, Math.round(value + delta)));
 
 /** Text for the display, e.g. "+2", "0", "−5". */
+export type KeyShift = { octave: number; transpose: number };
+export type OctaveButton = "DOWN" | "UP";
+
+/**
+ * One press of OCTAVE [DOWN] or [UP] (Owner's Manual p. 18). `transposeHeld`: [TRANSPOSE] is held,
+ * so the press moves the transpose instead of the octave. `otherHeld`: the other OCTAVE button is
+ * already down, so both are pressed together and the setting goes back to the original (0).
+ */
+export const pressOctaveButton = (shift: KeyShift, button: OctaveButton, transposeHeld: boolean, otherHeld: boolean): KeyShift => {
+  const delta = button === "UP" ? 1 : -1;
+  if (transposeHeld) return { ...shift, transpose: otherHeld ? 0 : stepKeyShift(shift.transpose, delta, TRANSPOSE_RANGE) };
+  return { ...shift, octave: otherHeld ? 0 : stepKeyShift(shift.octave, delta, OCTAVE_RANGE) };
+};
+
 export const signedText = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");

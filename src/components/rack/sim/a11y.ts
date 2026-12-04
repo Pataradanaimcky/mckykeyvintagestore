@@ -44,6 +44,10 @@ export const FANTOM_LABELS = {
   split: (state: "off" | "armed" | "on") =>
     state === "on" ? "SPLIT เปิดอยู่ กดเพื่อปิด" : state === "armed" ? "SPLIT รอคีย์ กดคีย์เพื่อตั้งจุดแบ่ง หรือกดอีกครั้งเพื่อยกเลิก" : "SPLIT กดแล้วกดคีย์เพื่อตั้งจุดแบ่ง",
   padMode: "PAD MODE กดแล้วเลือก Pad เพื่อเปลี่ยนหน้าที่ของ Pad",
+  transpose: (held: boolean) =>
+    held ? "TRANSPOSE กดค้างอยู่ OCTAVE DOWN / UP จะเลื่อนครึ่งเสียง แตะอีกครั้งเพื่อปล่อย" : "TRANSPOSE แตะเพื่อกดค้าง แล้วใช้ OCTAVE DOWN / UP เลื่อนครึ่งเสียง",
+  octave: (button: "DOWN" | "UP", transposeHeld: boolean) =>
+    `OCTAVE ${button}: ${transposeHeld ? "TRANSPOSE" : "OCTAVE"} ${button === "UP" ? "ขึ้น" : "ลง"} · กด DOWN กับ UP พร้อมกัน = กลับค่าเดิม`,
 } as const;
 
 /** Names used for the USB connect button on both pages, so the button says what it does. */

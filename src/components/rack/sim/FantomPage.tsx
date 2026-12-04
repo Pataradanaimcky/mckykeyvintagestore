@@ -20,7 +20,7 @@ import {
   learnTargetLabel,
   noteName,
   noteTargets,
-  OCTAVE_RANGE,
+  pressOctaveButton,
   PAD_COUNT,
   PAD_START,
   padFace,
@@ -38,9 +38,8 @@ import {
   setCtrl,
   setSplit,
   signedText,
-  stepKeyShift,
   toggleZone,
-  TRANSPOSE_RANGE,
+  type OctaveButton,
   vaWithCtrl,
   zoneRange,
   type FantomLearnTarget,
@@ -103,6 +102,37 @@ export function FantomPage({ active }: { active: boolean }) {
   useEffect(() => {
     transposeRef.current = transpose;
   }, [transpose]);
+  // [TRANSPOSE] held (on screen: lit until tapped again) and OCTAVE [DOWN] / [UP] (Owner's Manual p. 18).
+  const [transposeHeld, setTransposeHeld] = useState(false);
+  const octaveHeld = useRef<Record<OctaveButton, boolean>>({ DOWN: false, UP: false });
+  const octaveResetDone = useRef(false);
+  const applyOctave = (button: OctaveButton, otherHeld: boolean) => {
+    const next = pressOctaveButton({ octave, transpose }, button, transposeHeld, otherHeld);
+    setOctave(next.octave);
+    setTranspose(next.transpose);
+  };
+  const octaveDown = (button: OctaveButton) => {
+    // A new press with neither button down starts a fresh gesture.
+    if (!octaveHeld.current.DOWN && !octaveHeld.current.UP) octaveResetDone.current = false;
+    octaveHeld.current[button] = true;
+    const other: OctaveButton = button === "UP" ? "DOWN" : "UP";
+    if (octaveHeld.current[other]) {
+      // Both pressed together: back to the original setting; the clicks of this press do nothing more.
+      octaveResetDone.current = true;
+      applyOctave(button, true);
+    }
+  };
+  const octaveUp = (button: OctaveButton) => {
+    octaveHeld.current[button] = false;
+  };
+  const octaveClick = (button: OctaveButton) => {
+    if (octaveResetDone.current) {
+      // The click of the last button let go ends the together-press.
+      if (!octaveHeld.current.DOWN && !octaveHeld.current.UP) octaveResetDone.current = false;
+      return;
+    }
+    applyOctave(button, false);
+  };
   // Screen key → note it is playing, so a key lets go of the right note after Transpose changes.
   const screenNotes = useRef(new Map<number, number>());
   const [screenView, setScreenView] = useState<ReadonlyMap<number, number>>(new Map());
@@ -582,25 +612,35 @@ export function FantomPage({ active }: { active: boolean }) {
             <div className="flex items-center justify-between gap-3">
               <p className="rack-title">KEYS</p>
               <div className="sim-keyshift" role="group" aria-label="OCTAVE และ TRANSPOSE ของคีย์บนจอ">
+                <span className="sim-keyshift-value" aria-live="polite">
+                  OCT {signedText(octave)} · TRANS {signedText(transpose)}
+                </span>
+                <button
+                  type="button"
+                  className={`rack-mini px-1.5 text-[0.55rem] ${transposeHeld ? "sim-shift-on" : ""}`}
+                  aria-pressed={transposeHeld}
+                  aria-label={FANTOM_LABELS.transpose(transposeHeld)}
+                  onClick={() => setTransposeHeld((h) => !h)}
+                >
+                  TRANSPOSE
+                </button>
                 <span className="sim-keyshift-pair">
                   <span className="rack-hint">OCTAVE</span>
-                  <button type="button" className="rack-mini" disabled={octave <= OCTAVE_RANGE.min} onClick={() => setOctave(stepKeyShift(octave, -1, OCTAVE_RANGE))} aria-label="OCTAVE ลง">
-                    −
-                  </button>
-                  <span className="sim-keyshift-value" aria-live="polite">{signedText(octave)}</span>
-                  <button type="button" className="rack-mini" disabled={octave >= OCTAVE_RANGE.max} onClick={() => setOctave(stepKeyShift(octave, 1, OCTAVE_RANGE))} aria-label="OCTAVE ขึ้น">
-                    +
-                  </button>
-                </span>
-                <span className="sim-keyshift-pair">
-                  <span className="rack-hint">TRANSPOSE</span>
-                  <button type="button" className="rack-mini" disabled={transpose <= TRANSPOSE_RANGE.min} onClick={() => setTranspose(stepKeyShift(transpose, -1, TRANSPOSE_RANGE))} aria-label="TRANSPOSE ลง">
-                    −
-                  </button>
-                  <span className="sim-keyshift-value" aria-live="polite">{signedText(transpose)}</span>
-                  <button type="button" className="rack-mini" disabled={transpose >= TRANSPOSE_RANGE.max} onClick={() => setTranspose(stepKeyShift(transpose, 1, TRANSPOSE_RANGE))} aria-label="TRANSPOSE ขึ้น">
-                    +
-                  </button>
+                  {(["DOWN", "UP"] as const).map((b) => (
+                    <button
+                      key={b}
+                      type="button"
+                      className="rack-mini px-1.5 text-[0.55rem]"
+                      aria-label={FANTOM_LABELS.octave(b, transposeHeld)}
+                      onPointerDown={() => octaveDown(b)}
+                      onPointerUp={() => octaveUp(b)}
+                      onPointerCancel={() => octaveUp(b)}
+                      onPointerLeave={() => octaveUp(b)}
+                      onClick={() => octaveClick(b)}
+                    >
+                      {b}
+                    </button>
+                  ))}
                 </span>
               </div>
               <p className="rack-hint hidden lg:block">ซ้อนเสียงด้วย ZONE · แบ่งคีย์ด้วย SPLIT · CTRL ปรับเสียง ZONE ปัจจุบัน · PAD MODE เปลี่ยนหน้าที่ Pad</p>
