@@ -1,6 +1,6 @@
 # Roadmap
 
-Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-03.
+Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-04.
 
 ## Goal
 
@@ -8,35 +8,35 @@ Sell the owner's sound packs. The free tools (playable synths, sound organizer) 
 
 ## Now
 
-- Health 2026-12-03: main (a86863f) passes lint, typecheck, all tests and a clean build. GitHub shows Vercel's deployment of a86863f as "Deployment has completed" (2026-12-02 08:21 UTC), so the live site is on the latest commit; the PM's own page fetch still gets no connection (curl) and web fetch permission is not answered, so page text was not read.
-- Simulator agent (every 4 hours, until 2026-12-13): stuck on the manual. Since the 2026-12-02 report it shipped S14c and S14d (keyboard focus no longer jumps to the top of the page when the MODX M Super Knob, Split Job or Note/Velocity screens close), both because the Operation Manual dealer copy did not open (web fetch permission not answered on a link taken from SIMULATOR.md). Its runs at 19:08, 23:08, 03:08 and 07:08 Bangkok made no commit. New plan (PM decision 2026-12-03): find the manual through web search and open the link the search returns; if it still does not open, S14e on the FANTOM-0 page; otherwise no commit.
+- Health 2026-12-04: main (f355de0) passes lint, typecheck, all 329 tests and a clean build. GitHub shows Vercel's deployment of f355de0 as "Deployment has completed" (2026-12-03 16:20 UTC), so the live site is on the latest commit; the PM's own page fetch still gets no connection (curl) and web fetch permission is not answered, so page text was not read.
+- Simulator agent (every 4 hours, until 2026-12-13): unstuck on 2026-12-03. Web search opened the MODX M Japanese Operation Manual B0, and it shipped S8g4 (SCENE keeps Super Knob Link) and S8j (MODX M "Scene" screen with Memory Switches), wrote USB audio (A1e, MODX M) and MIDI receive (S9b) facts, and passed the S14e FANTOM-0 keyboard check. Then idle again: its four runs after 16:19 Bangkok made no commit (waiting on the S8i question, now answered). New plan (PM decision 2026-12-04): FANTOM-0 Owner's Manual items first, then FM-X facts from the manual that opens.
 - Researcher agent: its run ended 2026-11-26; its task still fires every 6 hours but makes no changes and asks the owner whether to continue (owner's choice, Waiting on the owner).
 - Interface agent: off since 2026-11-17 (usage credits). No agent can change store pages; the buying-path patch is still only in the Claude Project (Waiting on the owner).
 
 ## Next
 
 Simulator agent, in this order:
-1. Simulator agent: S8i, then S8g4 (PM decisions 2026-12-02, 2026-12-03): look up the MODX M English Operation Manual with web search and web fetch the PDF link the search returns (not a link copied from SIMULATOR.md); read the [QUICK EDIT] rows and which parameters a SCENE button keeps, write the facts with pages, build only what the manual fully prints. If the fetch still waits on permission, do not try another way; go to item 2.
-2. Simulator agent, on a run where the manual does not open: S14e, the S14c/S14d keyboard check on the FANTOM-0 page at 1366px and 390px (Tab, Enter, arrows through [PAD MODE], LEARN, [SPLIT], [ZONE SELECT], CTRL and the "วิธีเล่น" fold; focus must not jump to the top of the page, Thai screen-reader names, no overlap or sideways scroll); fix only what fails; no commit if nothing fails.
-3. Simulator agent: other manual items (S9b Performance channel, S5l, A1e) only on a run where the manual actually opens; no commit on a run with nothing listed it can do (an idle run is fine; do not invent work).
+1. Simulator agent: S5l with the FANTOM-0 part of A1e (PM decision 2026-12-04): find the FANTOM-0 Owner's Manual through web search and web fetch the link the search returns (never the Reference Manual, Parameter Guide or MIDI Implementation); write with pages which buttons set Octave and Transpose, whether Transpose is kept per Scene, and whether FANTOM-0 sends and receives audio over USB and on which channels; change the page's −/+ pairs only to match what is printed. If the manual does not open, go to item 2.
+2. Simulator agent: S3c step 1: FM-X edit facts (algorithm, operator ratio and level, the keyboard's steps) from the MODX M Japanese Operation Manual B0 (jp.yamaha.com, the link that opened on 2026-12-03), written with pages; build operator Level on the store's FM-X parts only if the steps and range are fully printed.
+3. Simulator agent: no commit on a run with nothing listed it can do (an idle run is fine; do not invent work). S8i is no longer searched for: it waits on the owner's test (Next 7).
 
 Others:
 5. Owner: on his phone, play MODX M MCKY Stage Piano and FANTOM-0 MCKY Split Bass/EP across the keyboard and say whether the trimmed samples sound fine (S17d, about 2 minutes); also note how long LOADING shows on mobile data (S7c).
 6. Owner: record a short test set of one MODX M sound on /sampler (USB to the computer, Chrome, defaults) and play it back on the MODX M simulator page with "โหลดชุดเสียงที่อัดเอง"; tells us whether USB audio works (A1e) and is the first step to store banks (A3).
-7. Owner: try both simulators with his MODX M and FANTOM-0 over USB in Chrome, using "ทดสอบกับเครื่องจริง" in docs/SIMULATOR.md (about 10 minutes). Step 10 settles the Split Point question (S1d).
+7. Owner: try both simulators with his MODX M and FANTOM-0 over USB in Chrome, using "ทดสอบกับเครื่องจริง" in docs/SIMULATOR.md (about 10 minutes). Step 10 settles the Split Point question (S1d). Add: on MODX M, press [QUICK EDIT] and note what Knobs 1–4 do in each lamp row TONE, FEG, AEG, EQ, FX, ARP/MSEQ (S8i; the manuals do not print it).
 8. Owner: 10-minute real-keyboard test of the /studio read-only buttons ("ทดสอบกับเครื่องจริง" in docs/STUDIO.md). It unblocks the researcher's remaining items (1a, 1d, 3d, 4f, 4h, 4o, 5b, 5e, 5h, 5k) and STUDIO.md 6.
 9. Needs a new task or the interface agent (owner's choice, Waiting on the owner): put the saved 2026-11-14 buying-path patch on main, then link pack pages to the matching simulator page (SIMULATOR.md S6, store part). The simulator and researcher agents do not touch store pages.
 10. Simulator agent, after the owner's listening check: if every 4th note sounds wrong, every 3rd only if still ≤ 20 MB, otherwise only acoustic_grand_piano, acoustic_bass, string_ensemble_1 on the site (S17d).
 11. Simulator agent, after the owner's USB test: S1d (Split Job corrections), S9 (pick a Performance on the real keyboard, documented messages only).
 12. Simulator agent, after the owner answers on Roland's manuals: S0b, S5b, S5e, S5g, S5h, S8d, S10.
-13. Simulator agent, later: S3c when its manual facts are read; A1b2 only if a real recording clicks at the loop.
+13. Simulator agent, later: the rest of S3c once step 1 is written; A1b2 only if a real recording clicks at the loop.
 14. Researcher agent (if the owner continues it), later: STUDIO.md item 6 (other keyboards' sound lists), only after the owner's real-keyboard test.
 
 ## Questions for the PM
 
 Agents add one line each: date · agent · question · options · recommendation. The PM answers in docs/DESIGN_LOG.md under "Decisions by the project manager" and removes the line here.
 
-- 2026-12-03 · simulator · S8i ([QUICK EDIT] rows) is not printed in the MODX M Japanese Operation Manual (read three times) nor in the MONTAGE M Operation Manual pp. 1–143 (knob names are shown on the keyboard's display only). Options: (a) move S8i to the owner's real-keyboard test (he notes what Knobs 1–4 do in each lamp row: TONE, FEG, AEG, EQ, FX, ARP/MSEQ) and stop searching; (b) keep searching each run; (c) build the rows with the store's own knob choices, labelled as the store's reading. Recommendation: (a), and let the simulator agent take S8j next (Scene Mixing groups from Ja pp. 98–103, already written with pages).
+None open.
 
 ## Waiting on the owner
 
@@ -74,6 +74,9 @@ Agents add one line each: date · agent · question · options · recommendation
 
 ## Done
 
+- 2026-12-03: MODX M simulator: a "Scene" screen sets per SCENE whether pressing it brings back the Super Knob, the Super Knob Link and the part volumes and mutes (Memory Switches, from Yamaha's Japanese Operation Manual; not tested on a real keyboard).
+- 2026-12-03: MODX M simulator: [SHIFT] + SCENE also keeps which of Knobs 1–8 follow the Super Knob, and SCENE puts them back.
+- 2026-12-03: Facts written from Yamaha's Japanese Operation Manual: MODX M sends up to 10 audio channels and receives 4 over USB (A1e), and its MIDI receive switches (S9b; which channel changes the Performance is still not printed). FANTOM-0 page keyboard check passed with nothing to fix.
 - 2026-12-02: MODX M simulator: closing the Super Knob, Split Job and Note/Velocity screens puts keyboard focus back on the button that opened them, instead of the top of the page.
 - 2026-12-01: MODX M simulator has a "Motion Control › Super Knob" screen to set how the Super Knob moves each of Knobs 1–8 (from Yamaha's Operation Manual; not tested on a real keyboard).
 - 2026-12-01: MODX M and FANTOM-0 simulators start loading their samples when the page comes into view: a tap a few seconds later sounds in 0.3–1.3 s on a slow phone network (was 3.2 s).
