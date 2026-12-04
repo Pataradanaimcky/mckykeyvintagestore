@@ -302,6 +302,11 @@ export class SimEngine {
     else tone.frequency.setTargetAtTime(hz, t, 0.02);
   }
 
+  /** S3c: Operator Levels 0–99 of an FM-X part; held notes follow at once. No effect on other parts. */
+  setFmLevels(part: number, levels: readonly number[]) {
+    void this.parts[part]?.fm?.then((node) => node?.port.postMessage({ type: "levels", levels: levels.slice() }));
+  }
+
   /**
    * Pitch bend in cents. Heard on the AN-X / VA and FM-X parts and on the MODX M AWM2 and FANTOM-0 PCM
    * parts played by the store's own sample voice, held notes included (S8e, S2c). Parts on the smplr

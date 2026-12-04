@@ -205,6 +205,30 @@ export const noteFreq = (note: number) => 440 * 2 ** ((note - 69) / 12);
 export const FM_MAX_VOICES = 6;
 
 /**
+ * S3c step 1: Operator Level as the MODX M prints it, "Level (Operator Level)", 0–99 (Operation
+ * Manual Ja B0 p. 308; reached by [PERFORMANCE (HOME)] → [EDIT] → Part → Operator → Level, p. 307).
+ * The engine keeps 0..1; the straight line between them is the store's reading (the manual does
+ * not print how a Level value turns into loudness or modulation depth).
+ */
+export const OP_LEVEL_MAX = 99;
+export const opLevelValue = (level: number) => Math.round(Math.min(1, Math.max(0, level)) * OP_LEVEL_MAX);
+export const opLevelFromValue = (value: number) => Math.min(OP_LEVEL_MAX, Math.max(0, Math.round(value))) / OP_LEVEL_MAX;
+/** The patch's eight Operator Levels as 0–99 values. */
+export const opLevelsOf = (patch: FmPatch): number[] => patch.ops.map((op) => opLevelValue(op.level));
+/** Sets one Operator Level (0–99, kept in range); returns new values, the old array is unchanged. */
+export function setOpLevel(levels: readonly number[], op: number, value: number): number[] {
+  const next = levels.slice();
+  if (op >= 0 && op < next.length) next[op] = Math.min(OP_LEVEL_MAX, Math.max(0, Math.round(value)));
+  return next;
+}
+/** One step down (−1) or up (+1), as DEC / INC. */
+export const stepOpLevel = (levels: readonly number[], op: number, step: number) => setOpLevel(levels, op, (levels[op] ?? 0) + step);
+/** The patch with its Operator Levels taken from 0–99 values (missing values keep the patch's own). */
+export function withOpLevels(patch: FmPatch, levels: readonly number[]): FmPatch {
+  return { ...patch, ops: patch.ops.map((op, i) => (levels[i] === undefined ? op : { ...op, level: opLevelFromValue(levels[i]) })) };
+}
+
+/**
  * A polyphonic FM-X-style part: the voices of one patch, with a voice limit. A new note past the
  * limit takes the oldest voice. Used by the AudioWorklet (src/worklets/fmx-processor.js), kept
  * here so it can be tested without audio.
@@ -232,6 +256,11 @@ export class FmPoly {
 
   allOff() {
     for (const v of this.voices) releaseVoice(v.voice);
+  }
+
+  /** Operator Levels 0–99 (S3c); held notes follow at once. */
+  setOpLevels(levels: readonly number[]) {
+    this.patch = withOpLevels(this.patch, levels);
   }
 
   /** Pitch bend in cents, for held and new notes. */

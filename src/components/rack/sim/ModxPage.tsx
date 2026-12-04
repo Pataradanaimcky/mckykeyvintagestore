@@ -74,6 +74,7 @@ import { bendCents, emptyLearn, handleCc, hasReadyMap, toggleLearn, toggleReadyM
 import { canRetryLoad } from "@/lib/sim/sampler";
 import { loadingText } from "@/lib/sim/progress";
 import { setDisplayName, type OpenedSet } from "@/lib/sim/userset";
+import { ALGORITHMS, OP_LEVEL_MAX, opLevelsOf, setOpLevel, stepOpLevel, usedOperators } from "@/lib/sim/fmx";
 import { SimEngine } from "./engine";
 import { UserSetLoader } from "./UserSetLoader";
 import { useMidiIn } from "./useMidiIn";
@@ -131,6 +132,11 @@ export function ModxPage({ active }: { active: boolean }) {
   const [skView, setSkView] = useState(false);
   // S8j: the Scene screen ([PERFORMANCE (HOME)] → Scene, Operation Manual Ja p. 98) with the Memory Switches.
   const [sceneView, setSceneView] = useState(false);
+  // S3c step 1: FM-X Part → [EDIT] → Operator 1–8 → Level (Operation Manual Ja B0 pp. 20–21, 307–308).
+  // Edited levels per Part (null = the store's patch as it is); lost when the Performance changes.
+  const [opLevels, setOpLevels] = useState<(number[] | null)[]>(() => perf.parts.map(() => null));
+  const [opView, setOpView] = useState(false);
+  const [opFocus, setOpFocus] = useState(0);
   const [skFocus, setSkFocus] = useState<{ knob: number; field: SuperKnobField | "pos" }>({ knob: 4, field: "left" });
   const assigns = withSuperKnobSettings(linkedKnobsOf(perf), sk);
   const [assignValues, setAssignValues] = useState<number[]>(() => assignStartsOf(linkedKnobsOf(perf)));
@@ -228,6 +234,15 @@ export function ModxPage({ active }: { active: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- assigns is rebuilt from perf and sk
   }, [perf, perfIndex, levels, mutes, knob, assignValues, sk, loading]);
 
+  // S3c: edited Operator Levels reach the FM-X parts (again after each load, so a retry keeps them).
+  useEffect(() => {
+    const e = engine.current;
+    if (!e || loadedFor.current !== perfIndex) return;
+    opLevels.forEach((l, i) => {
+      if (l) e.setFmLevels(i, l);
+    });
+  }, [opLevels, perfIndex, loading]);
+
   const choosePerformance = (i: number) => {
     const p = PERFORMANCES[(i + PERFORMANCES.length) % PERFORMANCES.length];
     engine.current?.allOff();
@@ -240,6 +255,9 @@ export function ModxPage({ active }: { active: boolean }) {
     setSk(superKnobSettingsOf(linkedKnobsOf(p)));
     setSkView(false);
     setSceneView(false);
+    setOpLevels(p.parts.map(() => null));
+    setOpView(false);
+    setOpFocus(0);
     setKnobPositions(KNOB_POSITION_DEFAULTS.slice());
     setScenes(scenesOf(p));
     setScene(0);
@@ -283,6 +301,17 @@ export function ModxPage({ active }: { active: boolean }) {
     else if (!sceneView && sceneWasOpen.current && lost) sceneOpenRef.current?.focus();
     sceneWasOpen.current = sceneView;
   }, [sceneView]);
+
+  // S3c: same focus handling for the Operator Level screen.
+  const opOpenRef = useRef<HTMLButtonElement>(null);
+  const opFirstRef = useRef<HTMLButtonElement>(null);
+  const opWasOpen = useRef(false);
+  useEffect(() => {
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (opView && !opWasOpen.current) opFirstRef.current?.focus();
+    else if (!opView && opWasOpen.current && lost) opOpenRef.current?.focus();
+    opWasOpen.current = opView;
+  }, [opView]);
 
   // S14d: [SPLIT] stays on the panel, so focus stays there when Split Job or Part - Note opens, but EXIT,
   // Done and × vanish with the screen and focus fell back to the top of the page. Return it to [SPLIT].
@@ -479,6 +508,13 @@ export function ModxPage({ active }: { active: boolean }) {
 
   const part = shown.parts[selected];
   const rangeValue = ranges[selected]?.[rangeField] ?? 0;
+  // S3c: the Operator Level screen shows only while the selected Part is FM-X.
+  const fmPatch = part?.engine === "FM-X" ? part.fm : undefined;
+  const opOpen = opView && !!fmPatch;
+  const opShown = fmPatch ? (opLevels[selected] ?? opLevelsOf(fmPatch)) : [];
+  const opUsed = fmPatch ? usedOperators(ALGORITHMS[fmPatch.algorithm] ?? ALGORITHMS[0]) : [];
+  const editOp = (f: (l: readonly number[]) => number[]) =>
+    setOpLevels((all) => all.map((l, i) => (i === selected && fmPatch ? f(l ?? opLevelsOf(fmPatch)) : l)));
   const readyOn = hasReadyMap(learn, READY_MAP);
   const statusText =
     learn.learning ? "MOVE A CONTROL…" : loading === "loading" ? loadingText(...progress) : loading === "failed" ? "SAMPLE ERROR" : loading === "ready" ? "READY" : "TOUCH A KEY";
@@ -875,6 +911,59 @@ export function ModxPage({ active }: { active: boolean }) {
                     : `แตะช่องแล้วหมุน DATA หรือกด INC / DEC · คีย์บนจอเล่นที่ velocity ${midiVelocity(SCREEN_VELOCITY)} เสมอ แรงกดอื่นต้องเล่นจากคีย์บอร์ด USB`}
                 </p>
               </div>
+            ) : opOpen ? (
+              <div className="flex flex-col gap-2">
+                <div className="rack-lcd sim-display">
+                  <div className="rack-lcd-row">
+                    <span className="truncate">
+                      Part {selected + 1} › Operator {opFocus + 1} › Level
+                    </span>
+                    <span className="rack-lcd-small truncate">{part?.name}</span>
+                  </div>
+                  <ol className="sim-ranges">
+                    {opShown.map((v, i) => (
+                      <li key={i} className="sim-mem">
+                        <span className="truncate">Operator {i + 1}</span>
+                        <button
+                          ref={i === 0 ? opFirstRef : undefined}
+                          type="button"
+                          className={`sim-range-cell ${i === opFocus ? "is-sel" : ""}`}
+                          aria-pressed={i === opFocus}
+                          aria-label={opUsed[i] ? MODX_LABELS.opLevel(i + 1, v) : MODX_LABELS.opUnused(i + 1)}
+                          disabled={!opUsed[i]}
+                          onClick={() => setOpFocus(i)}
+                        >
+                          {opUsed[i] ? v : "—"}
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <SimKnob
+                    name={MODX_LABELS.opData}
+                    label="DATA"
+                    hint={`${opShown[opFocus] ?? 0}`}
+                    value={(opShown[opFocus] ?? 0) / OP_LEVEL_MAX}
+                    onChange={(k) => editOp((l) => setOpLevel(l, opFocus, k * OP_LEVEL_MAX))}
+                  />
+                  <button type="button" className="rack-mini" aria-label={MODX_LABELS.dec} onClick={() => editOp((l) => stepOpLevel(l, opFocus, -1))}>
+                    DEC
+                  </button>
+                  <button type="button" className="rack-mini" aria-label={MODX_LABELS.inc} onClick={() => editOp((l) => stepOpLevel(l, opFocus, 1))}>
+                    INC
+                  </button>
+                  <button type="button" className="rack-mini ml-auto" aria-label={MODX_LABELS.opExit} onClick={() => setOpView(false)}>
+                    EXIT
+                  </button>
+                </div>
+                <p className="rack-hint leading-snug">
+                  แตะ Operator แล้วหมุน DATA หรือกด INC / DEC · Level 0–99 · เสียงที่กดค้างเปลี่ยนตามทันที · — = Operator ที่ algorithm ของร้านไม่ได้ใช้
+                </p>
+                <p className="rack-hint leading-snug">
+                  ชื่อและช่วงค่าตามคู่มือ MODX M หน้า 307–308 (Level (Operator Level) 0–99) · บนเครื่อง: [EDIT] → เลือก Part → [NAVIGATION] เลือก Operator 1–8 (หน้า 20–21) → Level · เสียงและ algorithm เป็นของร้าน ไม่ใช่ 88 algorithm ของเครื่อง · Level เป็นเส้นตรง 0–99 เป็นการอ่านของร้าน · ค่าหายเมื่อเปลี่ยน Performance และ SCENE ไม่ได้เก็บ
+                </p>
+              </div>
             ) : (
               <div className="rack-lcd sim-display" aria-live="polite">
                 <div className="rack-lcd-row">
@@ -902,7 +991,7 @@ export function ModxPage({ active }: { active: boolean }) {
                 </div>
               </div>
             )}
-            {!splitJob && !rangeView && !skView && !sceneView && (
+            {!splitJob && !rangeView && !skView && !sceneView && !opOpen && (
               <div className="sim-retry">
                 <button ref={skOpenRef} type="button" className="rack-mini" aria-label={MODX_LABELS.skOpen} onClick={() => setSkView(true)}>
                   Motion Control › Super Knob
@@ -910,9 +999,14 @@ export function ModxPage({ active }: { active: boolean }) {
                 <button ref={sceneOpenRef} type="button" className="rack-mini" aria-label={MODX_LABELS.sceneOpen} onClick={() => setSceneView(true)}>
                   Scene
                 </button>
+                {fmPatch && (
+                  <button ref={opOpenRef} type="button" className="rack-mini" aria-label={MODX_LABELS.opOpen(selected + 1)} onClick={() => setOpView(true)}>
+                    EDIT › Operator › Level
+                  </button>
+                )}
               </div>
             )}
-            {!splitJob && !rangeView && !skView && !sceneView && (
+            {!splitJob && !rangeView && !skView && !sceneView && !opOpen && (
               <UserSetLoader
                 target={`PART ${selected + 1}`}
                 canLoad={part?.engine === "AWM2" && !!part.gm}

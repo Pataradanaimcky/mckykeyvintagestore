@@ -2017,6 +2017,9 @@ html.js [data-reveal].is-in {
   align-items: center;
   gap: 0.25rem;
 }
+.sim-mem .sim-range-cell:disabled {
+  opacity: 0.35;
+}
 .sim-mem > span:last-child {
   text-align: center;
 }
