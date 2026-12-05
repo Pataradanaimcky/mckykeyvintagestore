@@ -229,18 +229,58 @@ export function withOpLevels(patch: FmPatch, levels: readonly number[]): FmPatch
 }
 
 /**
+ * S3c3: FM-X Settings as the MODX M prints them on p. 288 of the Operation Manual Ja B0
+ * ([PERFORMANCE (HOME)] → Part Common → [EDIT] → General/Pitch → FM-X Settings): "Feedback
+ * (Feedback Level)" 0–7, and "Algorithm (Algorithm Number)", whose 88 charts are in Yamaha's Data
+ * List and are not copied here. The page offers the store's own six ALGORITHMS instead, labelled as
+ * the store's. Feedback 0–7 as a straight line onto the engine's 0..1 is the store's reading.
+ */
+export const FEEDBACK_MAX = 7;
+export const feedbackValue = (amount: number) => Math.round(Math.min(1, Math.max(0, amount)) * FEEDBACK_MAX);
+export const feedbackFromValue = (value: number) => Math.min(FEEDBACK_MAX, Math.max(0, Math.round(value))) / FEEDBACK_MAX;
+
+/** What the FM-X Settings screen shows: algorithm = index into the store's ALGORITHMS, feedback = 0–7. */
+export interface FmSettings {
+  algorithm: number;
+  feedback: number;
+}
+export const fmSettingsOf = (patch: FmPatch): FmSettings => ({ algorithm: patch.algorithm, feedback: feedbackValue(patch.feedback) });
+const clampAlg = (a: number) => Math.min(ALGORITHMS.length - 1, Math.max(0, Math.round(a)));
+/** Sets one field, kept in range; returns new settings, the old object is unchanged. */
+export function setFmSetting(s: FmSettings, field: keyof FmSettings, value: number): FmSettings {
+  if (field === "algorithm") return { ...s, algorithm: clampAlg(value) };
+  return { ...s, feedback: Math.min(FEEDBACK_MAX, Math.max(0, Math.round(value))) };
+}
+/** One step down (−1) or up (+1), as DEC / INC. */
+export const stepFmSetting = (s: FmSettings, field: keyof FmSettings, step: number) => setFmSetting(s, field, s[field] + step);
+/**
+ * The patch with Algorithm and Feedback from the screen. A Feedback value equal to what the
+ * `base` patch shows keeps the base's exact amount, so a part whose Feedback was never changed
+ * sounds as before.
+ */
+export function withFmSettings(patch: FmPatch, s: FmSettings, base: FmPatch = patch): FmPatch {
+  const feedback = s.feedback === feedbackValue(base.feedback) ? base.feedback : feedbackFromValue(s.feedback);
+  return { ...patch, algorithm: clampAlg(s.algorithm), feedback };
+}
+
+/**
  * A polyphonic FM-X-style part: the voices of one patch, with a voice limit. A new note past the
  * limit takes the oldest voice. Used by the AudioWorklet (src/worklets/fmx-processor.js), kept
  * here so it can be tested without audio.
  */
 export class FmPoly {
   patch: FmPatch;
+  /** The store's patch as loaded; edits are applied on top of it. */
+  readonly base: FmPatch;
+  levels: readonly number[] | null = null;
+  settings: FmSettings | null = null;
   bendRatio = 1;
   readonly maxVoices: number;
   voices: { note: number; voice: FmVoice }[] = [];
 
   constructor(patch: FmPatch, maxVoices = FM_MAX_VOICES) {
     this.patch = patch;
+    this.base = patch;
     this.maxVoices = Math.max(1, Math.floor(maxVoices));
   }
 
@@ -260,7 +300,22 @@ export class FmPoly {
 
   /** Operator Levels 0–99 (S3c); held notes follow at once. */
   setOpLevels(levels: readonly number[]) {
-    this.patch = withOpLevels(this.patch, levels);
+    this.levels = levels.slice();
+    this.rebuild();
+  }
+
+  /** Algorithm (store's 0–5) and Feedback 0–7 (S3c3); held notes follow at once. */
+  setFmSettings(s: FmSettings) {
+    const before = this.patch.algorithm;
+    this.settings = { algorithm: s.algorithm, feedback: s.feedback };
+    this.rebuild();
+    // A new algorithm may put feedback on another operator: forget the old operator's last samples.
+    if (this.patch.algorithm !== before) for (const v of this.voices) v.voice.fb = [0, 0];
+  }
+
+  private rebuild() {
+    const leveled = this.levels ? withOpLevels(this.base, this.levels) : this.base;
+    this.patch = this.settings ? withFmSettings(leveled, this.settings, this.base) : leveled;
   }
 
   /** Pitch bend in cents, for held and new notes. */

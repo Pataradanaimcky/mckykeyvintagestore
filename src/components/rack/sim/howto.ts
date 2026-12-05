@@ -63,6 +63,7 @@ export const MODX_HOW_TO: HowToSection[] = [
     heading: "เสียงที่ได้ยิน",
     lines: [
       "Part ที่เป็น FM-X: เลือก PART แล้วกด EDIT › Operator › Level ใต้จอ แตะ Operator 1–8 แล้วหมุน DATA (Level 0–99)",
+      "Part ที่เป็น FM-X: EDIT › FM-X Settings ตั้ง Feedback 0–7 และเลือกอัลกอริทึมของร้าน 6 แบบ (ไม่ใช่ 88 แบบของ Yamaha)",
       "จำลองการทำงานแบบ MODX M ไม่ใช่เสียงจริงของเครื่อง Performance ทั้งหมดเป็นของร้าน ไม่ใช่เสียงโรงงาน",
       "ถ้าจอขึ้น SAMPLE ERROR กด \"โหลดเสียงอีกครั้ง\"",
     ],

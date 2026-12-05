@@ -1,7 +1,8 @@
 // FM-X-style part player for the MODX M simulator page of the rack (SIMULATOR.md S3b).
 // Runs in an AudioWorklet. The store's own 8-operator FM voice (src/lib/sim/fmx.ts) is placed
 // above this code by scripts/build-worklets.mjs, which defines `FmPoly`.
-// One node plays one part; messages: patch, on, off, allOff, bend, levels (Operator Level 0–99, S3c), stop.
+// One node plays one part; messages: patch, on, off, allOff, bend, levels (Operator Level 0–99, S3c),
+// settings (Algorithm = store's 0–5, Feedback 0–7, S3c3), stop.
 
 class FmxPoly extends AudioWorkletProcessor {
   constructor(options) {
@@ -21,6 +22,7 @@ class FmxPoly extends AudioWorkletProcessor {
     else if (m.type === "allOff") this.poly.allOff();
     else if (m.type === "bend") this.poly.setBend(m.cents);
     else if (m.type === "levels") this.poly.setOpLevels(m.levels);
+    else if (m.type === "settings") this.poly.setFmSettings({ algorithm: m.algorithm, feedback: m.feedback });
   }
 
   process(_inputs, outputs) {

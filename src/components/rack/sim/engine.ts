@@ -1,5 +1,6 @@
 import { createChorus, PolyVoices } from "../poly/voices";
 import type { AnSettings, Performance } from "@/lib/sim/modx";
+import type { FmSettings } from "@/lib/sim/fmx";
 import { joinReverbSend, SIM_LIMITER, softClipCurve } from "@/lib/sim/output";
 import { brightCutoff } from "@/lib/sim/sampler";
 import { firstThenRest, settleWithProgress } from "@/lib/sim/progress";
@@ -305,6 +306,11 @@ export class SimEngine {
   /** S3c: Operator Levels 0–99 of an FM-X part; held notes follow at once. No effect on other parts. */
   setFmLevels(part: number, levels: readonly number[]) {
     void this.parts[part]?.fm?.then((node) => node?.port.postMessage({ type: "levels", levels: levels.slice() }));
+  }
+
+  /** S3c3: FM-X Settings (the store's Algorithm 0–5, Feedback 0–7) of an FM-X part. No effect on other parts. */
+  setFmSettings(part: number, s: FmSettings) {
+    void this.parts[part]?.fm?.then((node) => node?.port.postMessage({ type: "settings", algorithm: s.algorithm, feedback: s.feedback }));
   }
 
   /**

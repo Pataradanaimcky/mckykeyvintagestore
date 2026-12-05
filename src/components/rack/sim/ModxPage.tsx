@@ -74,7 +74,19 @@ import { bendCents, emptyLearn, handleCc, hasReadyMap, toggleLearn, toggleReadyM
 import { canRetryLoad } from "@/lib/sim/sampler";
 import { loadingText } from "@/lib/sim/progress";
 import { setDisplayName, type OpenedSet } from "@/lib/sim/userset";
-import { ALGORITHMS, OP_LEVEL_MAX, opLevelsOf, setOpLevel, stepOpLevel, usedOperators } from "@/lib/sim/fmx";
+import {
+  ALGORITHMS,
+  FEEDBACK_MAX,
+  type FmSettings,
+  fmSettingsOf,
+  OP_LEVEL_MAX,
+  opLevelsOf,
+  setFmSetting,
+  setOpLevel,
+  stepFmSetting,
+  stepOpLevel,
+  usedOperators,
+} from "@/lib/sim/fmx";
 import { SimEngine } from "./engine";
 import { UserSetLoader } from "./UserSetLoader";
 import { useMidiIn } from "./useMidiIn";
@@ -137,6 +149,11 @@ export function ModxPage({ active }: { active: boolean }) {
   const [opLevels, setOpLevels] = useState<(number[] | null)[]>(() => perf.parts.map(() => null));
   const [opView, setOpView] = useState(false);
   const [opFocus, setOpFocus] = useState(0);
+  // S3c3: FM-X Settings (Part Common → [EDIT] → General/Pitch → FM-X Settings, Operation Manual Ja B0 p. 288):
+  // Feedback 0–7 as printed; Algorithm is the store's own six (not Yamaha's 88). null = the store's patch.
+  const [fmSets, setFmSets] = useState<(FmSettings | null)[]>(() => perf.parts.map(() => null));
+  const [fmView, setFmView] = useState(false);
+  const [fmField, setFmField] = useState<keyof FmSettings>("algorithm");
   const [skFocus, setSkFocus] = useState<{ knob: number; field: SuperKnobField | "pos" }>({ knob: 4, field: "left" });
   const assigns = withSuperKnobSettings(linkedKnobsOf(perf), sk);
   const [assignValues, setAssignValues] = useState<number[]>(() => assignStartsOf(linkedKnobsOf(perf)));
@@ -242,6 +259,14 @@ export function ModxPage({ active }: { active: boolean }) {
       if (l) e.setFmLevels(i, l);
     });
   }, [opLevels, perfIndex, loading]);
+  // S3c3: same for edited FM-X Settings.
+  useEffect(() => {
+    const e = engine.current;
+    if (!e || loadedFor.current !== perfIndex) return;
+    fmSets.forEach((s, i) => {
+      if (s) e.setFmSettings(i, s);
+    });
+  }, [fmSets, perfIndex, loading]);
 
   const choosePerformance = (i: number) => {
     const p = PERFORMANCES[(i + PERFORMANCES.length) % PERFORMANCES.length];
@@ -257,6 +282,9 @@ export function ModxPage({ active }: { active: boolean }) {
     setSceneView(false);
     setOpLevels(p.parts.map(() => null));
     setOpView(false);
+    setFmSets(p.parts.map(() => null));
+    setFmView(false);
+    setFmField("algorithm");
     setOpFocus(0);
     setKnobPositions(KNOB_POSITION_DEFAULTS.slice());
     setScenes(scenesOf(p));
@@ -312,6 +340,16 @@ export function ModxPage({ active }: { active: boolean }) {
     else if (!opView && opWasOpen.current && lost) opOpenRef.current?.focus();
     opWasOpen.current = opView;
   }, [opView]);
+  // S3c3: same focus handling for the FM-X Settings screen.
+  const fmOpenRef = useRef<HTMLButtonElement>(null);
+  const fmFirstRef = useRef<HTMLButtonElement>(null);
+  const fmWasOpen = useRef(false);
+  useEffect(() => {
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (fmView && !fmWasOpen.current) fmFirstRef.current?.focus();
+    else if (!fmView && fmWasOpen.current && lost) fmOpenRef.current?.focus();
+    fmWasOpen.current = fmView;
+  }, [fmView]);
 
   // S14d: [SPLIT] stays on the panel, so focus stays there when Split Job or Part - Note opens, but EXIT,
   // Done and × vanish with the screen and focus fell back to the top of the page. Return it to [SPLIT].
@@ -512,7 +550,12 @@ export function ModxPage({ active }: { active: boolean }) {
   const fmPatch = part?.engine === "FM-X" ? part.fm : undefined;
   const opOpen = opView && !!fmPatch;
   const opShown = fmPatch ? (opLevels[selected] ?? opLevelsOf(fmPatch)) : [];
-  const opUsed = fmPatch ? usedOperators(ALGORITHMS[fmPatch.algorithm] ?? ALGORITHMS[0]) : [];
+  const fmShown = fmPatch ? (fmSets[selected] ?? fmSettingsOf(fmPatch)) : { algorithm: 0, feedback: 0 };
+  const fmOpen = fmView && !!fmPatch;
+  const opUsed = fmPatch ? usedOperators(ALGORITHMS[fmShown.algorithm] ?? ALGORITHMS[0]) : [];
+  const editFm = (f: (s: FmSettings) => FmSettings) =>
+    setFmSets((all) => all.map((s, i) => (i === selected && fmPatch ? f(s ?? fmSettingsOf(fmPatch)) : s)));
+  const fmMax = fmField === "algorithm" ? ALGORITHMS.length - 1 : FEEDBACK_MAX;
   const editOp = (f: (l: readonly number[]) => number[]) =>
     setOpLevels((all) => all.map((l, i) => (i === selected && fmPatch ? f(l ?? opLevelsOf(fmPatch)) : l)));
   const readyOn = hasReadyMap(learn, READY_MAP);
@@ -911,6 +954,56 @@ export function ModxPage({ active }: { active: boolean }) {
                     : `แตะช่องแล้วหมุน DATA หรือกด INC / DEC · คีย์บนจอเล่นที่ velocity ${midiVelocity(SCREEN_VELOCITY)} เสมอ แรงกดอื่นต้องเล่นจากคีย์บอร์ด USB`}
                 </p>
               </div>
+            ) : fmOpen ? (
+              <div className="flex flex-col gap-2">
+                <div className="rack-lcd sim-display">
+                  <div className="rack-lcd-row">
+                    <span className="truncate">Part {selected + 1} › General/Pitch › FM-X Settings</span>
+                    <span className="rack-lcd-small truncate">{part?.name}</span>
+                  </div>
+                  <ol className="sim-ranges">
+                    {(["algorithm", "feedback"] as const).map((f, i) => (
+                      <li key={f} className="sim-mem">
+                        <span className="truncate">{f === "algorithm" ? `Algorithm ของร้าน 1–${ALGORITHMS.length}: ${ALGORITHMS[fmShown.algorithm]?.name ?? ""}` : "Feedback 0–7"}</span>
+                        <button
+                          ref={i === 0 ? fmFirstRef : undefined}
+                          type="button"
+                          className={`sim-range-cell ${f === fmField ? "is-sel" : ""}`}
+                          aria-pressed={f === fmField}
+                          aria-label={f === "algorithm" ? MODX_LABELS.fmAlgorithm(fmShown.algorithm + 1, ALGORITHMS[fmShown.algorithm]?.name ?? "") : MODX_LABELS.fmFeedback(fmShown.feedback)}
+                          onClick={() => setFmField(f)}
+                        >
+                          {f === "algorithm" ? fmShown.algorithm + 1 : fmShown.feedback}
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <SimKnob
+                    name={MODX_LABELS.fmData}
+                    label="DATA"
+                    hint={`${fmShown[fmField] + (fmField === "algorithm" ? 1 : 0)}`}
+                    value={fmShown[fmField] / fmMax}
+                    onChange={(k) => editFm((s) => setFmSetting(s, fmField, k * fmMax))}
+                  />
+                  <button type="button" className="rack-mini" aria-label={MODX_LABELS.dec} onClick={() => editFm((s) => stepFmSetting(s, fmField, -1))}>
+                    DEC
+                  </button>
+                  <button type="button" className="rack-mini" aria-label={MODX_LABELS.inc} onClick={() => editFm((s) => stepFmSetting(s, fmField, 1))}>
+                    INC
+                  </button>
+                  <button type="button" className="rack-mini ml-auto" aria-label={MODX_LABELS.fmExit} onClick={() => setFmView(false)}>
+                    EXIT
+                  </button>
+                </div>
+                <p className="rack-hint leading-snug">
+                  อัลกอริทึมของร้าน 6 แบบ ไม่ใช่ของ Yamaha (เครื่องจริงมี 88 แบบ ดูใน Data List) · Feedback 0–7 · เสียงที่กดค้างเปลี่ยนตามทันที
+                </p>
+                <p className="rack-hint leading-snug">
+                  ชื่อและช่วงค่าตามคู่มือ MODX M หน้า 288 (Algorithm, Feedback (Feedback Level) 0–7) · บนเครื่อง: [PERFORMANCE (HOME)] → เลือก Part Common → [EDIT] → General/Pitch → FM-X Settings · Feedback เป็นเส้นตรง 0–7 เป็นการอ่านของร้าน · ค่าหายเมื่อเปลี่ยน Performance และ SCENE ไม่ได้เก็บ
+                </p>
+              </div>
             ) : opOpen ? (
               <div className="flex flex-col gap-2">
                 <div className="rack-lcd sim-display">
@@ -991,7 +1084,7 @@ export function ModxPage({ active }: { active: boolean }) {
                 </div>
               </div>
             )}
-            {!splitJob && !rangeView && !skView && !sceneView && !opOpen && (
+            {!splitJob && !rangeView && !skView && !sceneView && !opOpen && !fmOpen && (
               <div className="sim-retry">
                 <button ref={skOpenRef} type="button" className="rack-mini" aria-label={MODX_LABELS.skOpen} onClick={() => setSkView(true)}>
                   Motion Control › Super Knob
@@ -1004,9 +1097,14 @@ export function ModxPage({ active }: { active: boolean }) {
                     EDIT › Operator › Level
                   </button>
                 )}
+                {fmPatch && (
+                  <button ref={fmOpenRef} type="button" className="rack-mini" aria-label={MODX_LABELS.fmOpen(selected + 1)} onClick={() => setFmView(true)}>
+                    EDIT › FM-X Settings
+                  </button>
+                )}
               </div>
             )}
-            {!splitJob && !rangeView && !skView && !sceneView && !opOpen && (
+            {!splitJob && !rangeView && !skView && !sceneView && !opOpen && !fmOpen && (
               <UserSetLoader
                 target={`PART ${selected + 1}`}
                 canLoad={part?.engine === "AWM2" && !!part.gm}
