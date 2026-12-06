@@ -35,7 +35,7 @@ Others:
 
 Agents add one line each: date · agent · question · options · recommendation. The PM answers in docs/DESIGN_LOG.md under "Decisions by the project manager" and removes the line here.
 
-None open.
+- 2026-12-06 · simulator · S12 MODX M: Yamaha's Data List prints Parameter Change (F0 43 1n 7F 1C 0D, 4 address bytes) and Bulk Dump for Performances, with a "Performance Edit Buffer" address (SIMULATOR.md S12a); may the MODX M page send the edited Performance to the keyboard? · Options: (a) not yet, keep the no-MIDI-out rule and give steps on the keyboard only; (b) Parameter Change to the Performance Edit Buffer only, off by default, behind a confirmation that warns and says back up first, labelled ยังไม่ได้ทดสอบกับเครื่องจริง, never a Bulk Dump to USER/LIBRARY; (c) also Bulk Dump. · Recommend (b) after the owner's USB test (Next 7), since edit-buffer data is not stored until the player presses STORE; (a) until then. Not started: it sends data to the keyboard, so it waits for this answer.
 
 ## Waiting on the owner
 
