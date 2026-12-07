@@ -153,7 +153,8 @@ export function ModxPage({ active }: { active: boolean }) {
   const [skView, setSkView] = useState(false);
   // S8j: the Scene screen ([PERFORMANCE (HOME)] → Scene, Operation Manual Ja p. 98) with the Memory Switches.
   const [sceneView, setSceneView] = useState(false);
-  // S8j2a: the Mixing screen, Pan and Rev Send of each Part (names and ranges, Operation Manual Ja B0 p. 100).
+  // S8j2a/S8j2b: the Mixing screen ([PERFORMANCE (HOME)] → Mixing, Operation Manual Ja B0 p. 18),
+  // Pan and Rev Send of each Part (names and ranges pp. 94 and 100).
   const [mixes, setMixes] = useState<PartMix[]>(() => mixesOf(perf));
   const [mixView, setMixView] = useState(false);
   const [mixField, setMixFieldName] = useState<MixField>("pan");
@@ -902,7 +903,7 @@ export function ModxPage({ active }: { active: boolean }) {
                   แตะช่องแล้วหมุน DATA หรือกด INC / DEC · Pan L63–C–R63 · Rev Send 0–127 ส่งเข้ารีเวิร์บของร้าน (ไม่ใช่เอฟเฟกต์ของ Yamaha) · เสียงที่กดค้างเปลี่ยนตามทันที · SHIFT + SCENE เก็บค่าเมื่อ Memory Switch Mixing เป็น On
                 </p>
                 <p className="rack-hint leading-snug">
-                  ชื่อและช่วงค่าตามคู่มือ MODX M หน้า 100 (Mixing 1: Pan, Rev Send) · ค่าเริ่มต้น C และ 0 เป็นของร้าน · Pan และระดับส่งเป็นเส้นตรง เป็นการอ่านของร้าน · Var Send และ Dry Level ยังไม่มี · ค่าหายเมื่อเปลี่ยน Performance
+                  บนเครื่อง: [PERFORMANCE (HOME)] → แตะ Mixing (คู่มือ MODX M หน้า 18) · ชื่อและช่วงค่าตามหน้า 94 (Pan, Rev Send) และหน้า 100 (Scene › Mixing 1) · ค่าเริ่มต้น C และ 0 เป็นของร้าน · Pan และระดับส่งเป็นเส้นตรง เป็นการอ่านของร้าน · Var Send และ Dry Level ยังไม่มี · ค่าหายเมื่อเปลี่ยน Performance
                 </p>
               </div>
             ) : skView ? (

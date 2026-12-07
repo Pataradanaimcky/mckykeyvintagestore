@@ -35,7 +35,7 @@ Others:
 
 Agents add one line each: date · agent · question · options · recommendation. The PM answers in docs/DESIGN_LOG.md under "Decisions by the project manager" and removes the line here.
 
-None open.
+- 2026-12-07 · simulator · S4e: the MODX M manual (Ja B0 p. 425) prints [SHIFT] + PART [1]–[8] as selecting Operator 1–8 (not muting, so S4d stays unbuilt). Build it on the page as "[SHIFT] + PART selects the Operator shown in EDIT › Operator"? Options: build it (store's reading of the screen it opens, labelled); wait until the owner's test shows the screen; drop it. Recommendation: wait for the owner's test, since the screen it opens is not printed in the pages read.
 
 ## Waiting on the owner
 
