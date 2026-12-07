@@ -26,6 +26,13 @@ interface PartChannel {
   release?: number;
   /** Attack in seconds for sample notes (FANTOM-0 CTRL ATTACK, S5j); unset = the sample voice's own. Not heard on the smplr fallback. */
   attack?: number;
+  /**
+   * S8j2a, MODX M Mixing (Pan, Rev Send): made on the first move away from C / 0 only, so an unedited
+   * Performance has no extra nodes. The panner takes its input as stereo (explicit 2 channels), so at
+   * centre it passes the sound through unchanged. The reverb send joins the shared reverb only once
+   * Rev Send goes above 0.
+   */
+  mix?: { pan: StereoPannerNode; reverb: GainNode; reverbJoined: boolean };
 }
 
 /**
@@ -137,6 +144,10 @@ export class SimEngine {
       setTimeout(() => {
         p.gain.disconnect();
         if (p.fx?.reverbJoined) p.fx.reverb.disconnect();
+        if (p.mix) {
+          p.mix.pan.disconnect();
+          p.mix.reverb.disconnect();
+        }
         void p.fm?.then((node) => {
           node?.port.postMessage({ type: "stop" });
           node?.disconnect();
@@ -258,6 +269,35 @@ export class SimEngine {
   /** Pan 0..1 (0.5 = centre); only for channels loaded with `pans`. */
   setPan(part: number, pan: number) {
     this.parts[part]?.pan?.pan.setTargetAtTime(Math.min(1, Math.max(-1, pan * 2 - 1)), this.ctx.currentTime, 0.02);
+  }
+
+  /**
+   * S8j2a, MODX M Mixing: pan −1..1 and reverb send 0..1 of a part loaded without `pans`. Nothing is
+   * made while both stay at centre and 0; held notes follow at once.
+   */
+  setMix(part: number, pan: number, send: number) {
+    const ch = this.parts[part];
+    if (!ch || ch.pan) return;
+    if (!ch.mix) {
+      if (pan === 0 && send <= 0) return;
+      const panner = this.ctx.createStereoPanner();
+      panner.channelCount = 2;
+      panner.channelCountMode = "explicit";
+      panner.channelInterpretation = "speakers";
+      const reverb = this.ctx.createGain();
+      reverb.gain.value = 0;
+      ch.gain.disconnect(this.bus);
+      ch.gain.connect(panner).connect(this.bus);
+      panner.connect(reverb);
+      ch.mix = { pan: panner, reverb, reverbJoined: false };
+    }
+    const t = this.ctx.currentTime;
+    ch.mix.pan.pan.setTargetAtTime(Math.min(1, Math.max(-1, pan)), t, 0.02);
+    ch.mix.reverb.gain.setTargetAtTime(send * 0.8, t, 0.02);
+    if (joinReverbSend(ch.mix.reverbJoined, send)) {
+      ch.mix.reverb.connect(this.sendBuses().reverb);
+      ch.mix.reverbJoined = true;
+    }
   }
 
   /** FANTOM-0 CTRL: EQ gains in dB, reverb and chorus sends 0..1, for channels loaded with `fx`. */

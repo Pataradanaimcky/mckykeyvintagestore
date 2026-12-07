@@ -85,7 +85,68 @@ export interface Scene {
    * Link On only when the scene kept Links (see `sceneMemoryOf`).
    */
   memory?: SceneMemory;
+  /**
+   * S8j2a: Pan and Rev Send of each Part kept in the scene (Scene › Mixing 1, MODX M Operation Manual
+   * Ja B0 p. 100), used on recall when the Mixing switch is On. Missing = the scene does not keep them
+   * (the page's default scenes), so a recall leaves Pan and Rev Send as they are.
+   */
+  mix?: PartMix[];
 }
+
+/**
+ * S8j2a: per-Part Pan (L63–C–R63, kept here as −63..63, 0 = C) and Rev Send (0–127), the names and
+ * ranges printed for Mixing 1 (Operation Manual Ja B0 p. 100). Every Part starts at C and 0, the
+ * store's choice, which is how the page sounded before; Yamaha's starting values are not used.
+ */
+export interface PartMix {
+  pan: number;
+  rev: number;
+}
+export type MixField = keyof PartMix;
+export const MIX_BOUNDS: Record<MixField, { min: number; max: number }> = {
+  pan: { min: -63, max: 63 },
+  rev: { min: 0, max: 127 },
+};
+export const MIX_START: PartMix = { pan: 0, rev: 0 };
+
+/** The Pan and Rev Send a Performance starts with: C and 0 on every Part. */
+export const mixesOf = (perf: Performance): PartMix[] => perf.parts.map(() => ({ ...MIX_START }));
+
+/** Sets Pan or Rev Send of one Part, whole numbers inside the printed range. Non-numbers and unknown Parts change nothing. */
+export function setMixField(mixes: readonly PartMix[], part: number, field: MixField, value: number): PartMix[] {
+  const next = mixes.slice();
+  const current = next[part];
+  if (!current || !Number.isFinite(value)) return next;
+  const { min, max } = MIX_BOUNDS[field];
+  next[part] = { ...current, [field]: Math.min(max, Math.max(min, Math.round(value))) };
+  return next;
+}
+
+/** [INC] / [DEC] on Pan or Rev Send. */
+export const stepMixField = (mixes: readonly PartMix[], part: number, field: MixField, delta: number) =>
+  setMixField(mixes, part, field, (mixes[part]?.[field] ?? 0) + delta);
+
+/** A Mixing value as a 0..1 DATA knob position, and back. */
+export const mixToKnob = (field: MixField, value: number) => {
+  const { min, max } = MIX_BOUNDS[field];
+  return (value - min) / (max - min);
+};
+export const mixFromKnob = (field: MixField, knob: number) => {
+  const { min, max } = MIX_BOUNDS[field];
+  return Math.round(min + clamp01(knob) * (max - min));
+};
+
+/** Pan as the keyboard prints it: "L63" … "C" … "R63". */
+export const panText = (pan: number) => (pan === 0 ? "C" : pan < 0 ? `L${-pan}` : `R${pan}`);
+
+/**
+ * What the audio uses: pan −1..1 (straight line from L63 to R63) and the reverb send 0..1 (Rev Send / 127).
+ * Both lines are the store's reading; the manual prints names and ranges only.
+ */
+export const mixAudio = (m: PartMix) => ({ pan: clamp01((m.pan + 63) / 126) * 2 - 1, send: clamp01(m.rev / 127) });
+
+/** True when a Part's Mixing is as it starts, so the audio needs no panner or reverb send for it. */
+export const mixIsStart = (m: PartMix) => m.pan === 0 && m.rev === 0;
 
 /**
  * Memory Switch items on the Scene screen, in the manual's order ([PERFORMANCE (HOME)] → Scene,
@@ -126,7 +187,7 @@ export function setSceneMemory(
   slot: number,
   group: MemoryGroup,
   on: boolean,
-  now: { levels: readonly number[]; mutes: readonly boolean[]; knob: number; links: readonly boolean[] },
+  now: { levels: readonly number[]; mutes: readonly boolean[]; knob: number; links: readonly boolean[]; mix?: readonly PartMix[] },
 ): Scene[] {
   const s = scenes[slot];
   if (!s) return scenes.slice();
@@ -134,6 +195,7 @@ export function setSceneMemory(
   if (on && group === "mixing") {
     next.levels = now.levels.slice();
     next.mutes = now.mutes.slice();
+    if (now.mix) next.mix = now.mix.map((m) => ({ ...m }));
   }
   if (on && group === "superKnob") next.knob = clamp01(now.knob);
   if (on && group === "superKnobLink") next.links = now.links.slice();
@@ -143,10 +205,11 @@ export function setSceneMemory(
 }
 
 /** What a recall of this scene changes: only the groups whose Memory Switch is On. */
-export function sceneRecall(scene: Scene): { levels?: number[]; mutes?: boolean[]; knob?: number; links?: boolean[] } {
+export function sceneRecall(scene: Scene): { levels?: number[]; mutes?: boolean[]; knob?: number; links?: boolean[]; mix?: PartMix[] } {
   const m = sceneMemoryOf(scene);
   return {
     ...(m.mixing ? { levels: scene.levels, mutes: scene.mutes } : {}),
+    ...(m.mixing && scene.mix ? { mix: scene.mix } : {}),
     ...(m.superKnob ? { knob: scene.knob } : {}),
     ...(m.superKnobLink && scene.links ? { links: scene.links } : {}),
   };
@@ -550,6 +613,7 @@ export function storeScene(
   mutes: readonly boolean[],
   knob: number,
   links?: readonly boolean[],
+  mix?: readonly PartMix[],
 ): Scene[] {
   const next = scenes.slice();
   const memory = scenes[slot]?.memory;
@@ -558,6 +622,7 @@ export function storeScene(
     mutes: mutes.slice(),
     knob: clamp01(knob),
     ...(links ? { links: links.slice() } : {}),
+    ...(mix ? { mix: mix.map((m) => ({ ...m })) } : {}),
     ...(memory ? { memory: { ...memory } } : {}),
   };
   return next;
@@ -582,9 +647,9 @@ export function pressScene(
   scenes: readonly Scene[],
   slot: number,
   shift: boolean,
-  now: { levels: readonly number[]; mutes: readonly boolean[]; knob: number; links?: readonly boolean[] },
+  now: { levels: readonly number[]; mutes: readonly boolean[]; knob: number; links?: readonly boolean[]; mix?: readonly PartMix[] },
 ): { scenes: Scene[]; recall: Scene | null } {
-  if (shift) return { scenes: storeScene(scenes, slot, now.levels, now.mutes, now.knob, now.links), recall: null };
+  if (shift) return { scenes: storeScene(scenes, slot, now.levels, now.mutes, now.knob, now.links, now.mix), recall: null };
   return { scenes: scenes.slice(), recall: scenes[slot] ?? null };
 }
 

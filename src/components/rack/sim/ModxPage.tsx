@@ -40,6 +40,15 @@ import {
   pressKnobPosition,
   pressPartSelect,
   pressScene,
+  mixAudio,
+  mixesOf,
+  mixFromKnob,
+  mixToKnob,
+  panText,
+  setMixField,
+  stepMixField,
+  type MixField,
+  type PartMix,
   sceneMemoryOf,
   sceneRecall,
   setSceneMemory,
@@ -144,6 +153,10 @@ export function ModxPage({ active }: { active: boolean }) {
   const [skView, setSkView] = useState(false);
   // S8j: the Scene screen ([PERFORMANCE (HOME)] → Scene, Operation Manual Ja p. 98) with the Memory Switches.
   const [sceneView, setSceneView] = useState(false);
+  // S8j2a: the Mixing screen, Pan and Rev Send of each Part (names and ranges, Operation Manual Ja B0 p. 100).
+  const [mixes, setMixes] = useState<PartMix[]>(() => mixesOf(perf));
+  const [mixView, setMixView] = useState(false);
+  const [mixField, setMixFieldName] = useState<MixField>("pan");
   // S3c step 1: FM-X Part → [EDIT] → Operator 1–8 → Level (Operation Manual Ja B0 pp. 20–21, 307–308).
   // Edited levels per Part (null = the store's patch as it is); lost when the Performance changes.
   const [opLevels, setOpLevels] = useState<(number[] | null)[]>(() => perf.parts.map(() => null));
@@ -251,6 +264,16 @@ export function ModxPage({ active }: { active: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- assigns is rebuilt from perf and sk
   }, [perf, perfIndex, levels, mutes, knob, assignValues, sk, loading]);
 
+  // S8j2a: Pan and Rev Send reach the part channels (again after each load). Parts at C / 0 add nothing.
+  useEffect(() => {
+    const e = engine.current;
+    if (!e || loadedFor.current !== perfIndex) return;
+    mixes.forEach((m, i) => {
+      const a = mixAudio(m);
+      e.setMix(i, a.pan, a.send);
+    });
+  }, [mixes, perfIndex, loading]);
+
   // S3c: edited Operator Levels reach the FM-X parts (again after each load, so a retry keeps them).
   useEffect(() => {
     const e = engine.current;
@@ -280,6 +303,8 @@ export function ModxPage({ active }: { active: boolean }) {
     setSk(superKnobSettingsOf(linkedKnobsOf(p)));
     setSkView(false);
     setSceneView(false);
+    setMixes(mixesOf(p));
+    setMixView(false);
     setOpLevels(p.parts.map(() => null));
     setOpView(false);
     setFmSets(p.parts.map(() => null));
@@ -329,6 +354,17 @@ export function ModxPage({ active }: { active: boolean }) {
     else if (!sceneView && sceneWasOpen.current && lost) sceneOpenRef.current?.focus();
     sceneWasOpen.current = sceneView;
   }, [sceneView]);
+
+  // S8j2a: same focus handling for the Mixing screen.
+  const mixOpenRef = useRef<HTMLButtonElement>(null);
+  const mixFirstRef = useRef<HTMLButtonElement>(null);
+  const mixWasOpen = useRef(false);
+  useEffect(() => {
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (mixView && !mixWasOpen.current) mixFirstRef.current?.focus();
+    else if (!mixView && mixWasOpen.current && lost) mixOpenRef.current?.focus();
+    mixWasOpen.current = mixView;
+  }, [mixView]);
 
   // S3c: same focus handling for the Operator Level screen.
   const opOpenRef = useRef<HTMLButtonElement>(null);
@@ -455,7 +491,7 @@ export function ModxPage({ active }: { active: boolean }) {
   );
 
   const applyScenePress = (i: number, store: boolean) => {
-    const r = pressScene(scenes, i, store, { levels, mutes, knob, links: superKnobLinksOf(sk) });
+    const r = pressScene(scenes, i, store, { levels, mutes, knob, links: superKnobLinksOf(sk), mix: mixes });
     setScenes(r.scenes);
     setScene(i);
     const s = r.recall;
@@ -464,6 +500,7 @@ export function ModxPage({ active }: { active: boolean }) {
     const got = sceneRecall(s);
     if (got.levels) setLevels((l) => l.map((v, p) => got.levels?.[p] ?? v));
     if (got.mutes) setMutes((m) => m.map((v, p) => got.mutes?.[p] ?? v));
+    if (got.mix) setMixes((m) => m.map((v, p) => got.mix?.[p] ?? v));
     // S8g4: a scene that kept Super Knob Link puts the Links back, then the Super Knob moves the linked knobs.
     const nextSk = withSceneLinks(sk, s);
     const nextKnob = got.knob ?? knob;
@@ -499,6 +536,7 @@ export function ModxPage({ active }: { active: boolean }) {
     setKeyEntry(false);
     setSkView(false);
     setSceneView(false);
+    setMixView(false);
     if (shift) {
       setSplitJob(null);
       setRangeView("note");
@@ -771,7 +809,7 @@ export function ModxPage({ active }: { active: boolean }) {
                               aria-pressed={on}
                               aria-label={MODX_LABELS.memorySwitch(m.name, scene + 1, on)}
                               onClick={() =>
-                                setScenes((sc) => setSceneMemory(sc, scene, group, !on, { levels, mutes, knob, links: superKnobLinksOf(sk) }))
+                                setScenes((sc) => setSceneMemory(sc, scene, group, !on, { levels, mutes, knob, links: superKnobLinksOf(sk), mix: mixes }))
                               }
                             >
                               {on ? "On" : "Off"}
@@ -796,7 +834,75 @@ export function ModxPage({ active }: { active: boolean }) {
                   Memory On = SCENE {scene + 1} เก็บและเรียกส่วนนั้น · Off = กด SCENE แล้วส่วนนั้นไม่เปลี่ยน · เปิด On = เก็บค่าตอนนี้ของส่วนนั้นไว้ใน SCENE ทันที · กด SCENE 1–8 เพื่อเลือก SCENE
                 </p>
                 <p className="rack-hint leading-snug">
-                  ชื่อรายการตามคู่มือ MODX M หน้า 98 · Mixing ในหน้านี้มีแค่ Volume (สไลเดอร์ PART) และ Mute ส่วน Pan, Send, Cutoff ฯลฯ (หน้า 100–101) ยังไม่มี · — = ส่วนที่หน้านี้ยังไม่มี · ค่าเริ่มต้นของ Memory Switch คู่มือไม่ได้บอก ค่าเริ่มต้นในหน้านี้เป็นของร้าน · เปิด On แล้วเก็บค่าทันที เป็นการอ่านของร้าน
+                  ชื่อรายการตามคู่มือ MODX M หน้า 98 · Mixing ในหน้านี้มี Volume (สไลเดอร์ PART), Mute, Pan และ Rev Send ส่วน Var Send, Dry Level, Cutoff ฯลฯ (หน้า 100–101) ยังไม่มี · SCENE ตั้งต้นของหน้านี้ยังไม่เก็บ Pan / Rev Send จนกว่าจะกด SHIFT + SCENE · — = ส่วนที่หน้านี้ยังไม่มี · ค่าเริ่มต้นของ Memory Switch คู่มือไม่ได้บอก ค่าเริ่มต้นในหน้านี้เป็นของร้าน · เปิด On แล้วเก็บค่าทันที เป็นการอ่านของร้าน
+                </p>
+              </div>
+            ) : mixView ? (
+              <div className="flex flex-col gap-2">
+                <div className="rack-lcd sim-display">
+                  <div className="rack-lcd-row">
+                    <span className="truncate">Mixing</span>
+                    <span className="rack-lcd-small">PART {selected + 1}</span>
+                  </div>
+                  <div className="sim-range sim-sk-head rack-lcd-small">
+                    <span />
+                    <span>Part</span>
+                    <span>Pan</span>
+                    <span>Rev Send</span>
+                  </div>
+                  <ol className="sim-ranges">
+                    {shown.parts.map((p, i) => (
+                      <li key={i} className="sim-range">
+                        <span>{i + 1}</span>
+                        <span className="truncate">{p.name}</span>
+                        {(["pan", "rev"] as const).map((field) => {
+                          const v = mixes[i]?.[field] ?? 0;
+                          const text = field === "pan" ? panText(v) : `${v}`;
+                          const sel = i === selected && field === mixField;
+                          return (
+                            <button
+                              key={field}
+                              ref={i === 0 && field === "pan" ? mixFirstRef : undefined}
+                              type="button"
+                              className={`sim-range-cell ${sel ? "is-sel" : ""}`}
+                              aria-pressed={sel}
+                              aria-label={MODX_LABELS.mixCell(i + 1, field === "pan" ? "Pan" : "Rev Send", text)}
+                              onClick={() => {
+                                setSelected(i);
+                                setMixFieldName(field);
+                              }}
+                            >
+                              {text}
+                            </button>
+                          );
+                        })}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <SimKnob
+                    name={MODX_LABELS.mixData}
+                    label="DATA"
+                    hint={mixField === "pan" ? panText(mixes[selected]?.pan ?? 0) : `${mixes[selected]?.rev ?? 0}`}
+                    value={mixToKnob(mixField, mixes[selected]?.[mixField] ?? 0)}
+                    onChange={(k) => setMixes((m) => setMixField(m, selected, mixField, mixFromKnob(mixField, k)))}
+                  />
+                  <button type="button" className="rack-mini" aria-label={MODX_LABELS.dec} onClick={() => setMixes((m) => stepMixField(m, selected, mixField, -1))}>
+                    DEC
+                  </button>
+                  <button type="button" className="rack-mini" aria-label={MODX_LABELS.inc} onClick={() => setMixes((m) => stepMixField(m, selected, mixField, 1))}>
+                    INC
+                  </button>
+                  <button type="button" className="rack-mini ml-auto" aria-label={MODX_LABELS.mixExit} onClick={() => setMixView(false)}>
+                    EXIT
+                  </button>
+                </div>
+                <p className="rack-hint leading-snug">
+                  แตะช่องแล้วหมุน DATA หรือกด INC / DEC · Pan L63–C–R63 · Rev Send 0–127 ส่งเข้ารีเวิร์บของร้าน (ไม่ใช่เอฟเฟกต์ของ Yamaha) · เสียงที่กดค้างเปลี่ยนตามทันที · SHIFT + SCENE เก็บค่าเมื่อ Memory Switch Mixing เป็น On
+                </p>
+                <p className="rack-hint leading-snug">
+                  ชื่อและช่วงค่าตามคู่มือ MODX M หน้า 100 (Mixing 1: Pan, Rev Send) · ค่าเริ่มต้น C และ 0 เป็นของร้าน · Pan และระดับส่งเป็นเส้นตรง เป็นการอ่านของร้าน · Var Send และ Dry Level ยังไม่มี · ค่าหายเมื่อเปลี่ยน Performance
                 </p>
               </div>
             ) : skView ? (
@@ -1084,13 +1190,16 @@ export function ModxPage({ active }: { active: boolean }) {
                 </div>
               </div>
             )}
-            {!splitJob && !rangeView && !skView && !sceneView && !opOpen && !fmOpen && (
+            {!splitJob && !rangeView && !skView && !sceneView && !mixView && !opOpen && !fmOpen && (
               <div className="sim-retry">
                 <button ref={skOpenRef} type="button" className="rack-mini" aria-label={MODX_LABELS.skOpen} onClick={() => setSkView(true)}>
                   Motion Control › Super Knob
                 </button>
                 <button ref={sceneOpenRef} type="button" className="rack-mini" aria-label={MODX_LABELS.sceneOpen} onClick={() => setSceneView(true)}>
                   Scene
+                </button>
+                <button ref={mixOpenRef} type="button" className="rack-mini" aria-label={MODX_LABELS.mixOpen} onClick={() => setMixView(true)}>
+                  Mixing
                 </button>
                 {fmPatch && (
                   <button ref={opOpenRef} type="button" className="rack-mini" aria-label={MODX_LABELS.opOpen(selected + 1)} onClick={() => setOpView(true)}>
@@ -1104,7 +1213,7 @@ export function ModxPage({ active }: { active: boolean }) {
                 )}
               </div>
             )}
-            {!splitJob && !rangeView && !skView && !sceneView && !opOpen && !fmOpen && (
+            {!splitJob && !rangeView && !skView && !sceneView && !mixView && !opOpen && !fmOpen && (
               <UserSetLoader
                 target={`PART ${selected + 1}`}
                 canLoad={part?.engine === "AWM2" && !!part.gm}
