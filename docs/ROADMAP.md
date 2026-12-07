@@ -1,6 +1,6 @@
 # Roadmap
 
-Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-06.
+Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-07.
 
 ## Goal
 
@@ -8,17 +8,17 @@ Sell the owner's sound packs. The free tools (playable synths, sound organizer) 
 
 ## Now
 
-- Health 2026-12-06: main (4172bf0) passes lint, typecheck, all 344 tests and a clean build. GitHub shows Vercel's deployment of 4172bf0 as "Deployment has completed" (2026-12-05 04:22 UTC), so the live site is on the latest commit; the PM's page fetch still gets no connection (curl) and web fetch permission is not answered, so page text was not read.
-- Simulator agent (every 4 hours, until 2026-12-13): finished both PM items of 2026-12-05 in one run (S3c3 FM-X Feedback and the store's six algorithms on the MODX M page; owner test lines for S5n and FM-X Level/Feedback). Its five runs since then made no commit, as told (S5m waits on a manual that has not opened). New items below (PM decision 2026-12-06): facts-only research from Yamaha's MODX M Data List, which its network already reaches.
+- Health 2026-12-07: main (8705e9f) passes lint, typecheck, all 344 tests and a clean build. GitHub shows Vercel's deployment of 8705e9f as "Deployment has completed" (2026-12-06 08:20 UTC), so the live site is on the latest commit; the PM's page fetch still gets no connection (curl, proxy 403) and web fetch permission is not answered, so page text was not read.
+- Simulator agent (every 4 hours, until 2026-12-13): did Next 1–2 of 2026-12-06 in one run (S12a: MODX M receive facts from Yamaha's Data List; S3c2: ratio rule not printed, nothing built) and asked whether the page may send to the keyboard (PM: not yet, decision 2026-12-07). Its four runs since made no commit, because every other listed item waited on the owner or a manual. New playable item below (PM decision 2026-12-07). Six days of its run are left.
 - Researcher agent: its run ended 2026-11-26; its task still fires every 6 hours but makes no changes and asks the owner whether to continue (owner's choice, Waiting on the owner).
 - Interface agent: off since 2026-11-17 (usage credits). No agent can change store pages; the buying-path patch is still only in the Claude Project (Waiting on the owner).
 
 ## Next
 
 Simulator agent, in this order:
-1. Simulator agent: S12 research, MODX M only, facts only (PM decision 2026-12-06): from Yamaha's MODX M Data List (data.yamaha.com, the copy used for S8c/S9a), write in SIMULATOR.md S12 what it prints about receiving data: bulk dump and Parameter Change message layout for a Performance, Device Number, and any receive switch; each fact with page and link, unknowns written as unknown. No code and nothing sent to a keyboard (PM decision 2026-11-13 stands). FANTOM-0 part of S12 waits on the owner's answer on Roland's manual terms.
-2. Simulator agent: S3c2 check in the same Data List: if its FM-X parameter tables print how Coarse and Fine give the operator frequency ratio, write it with the page and build Form/Freq on the FM-X edit (unedited parts must sound as before); if not printed, write "not printed in the Data List" under S3c2 and stop there.
-3. Simulator agent: S5m only on a run where the FANTOM-0 Owner's Manual pp. 32–33 open word for word; otherwise no commit on a run with nothing listed it can do (an idle run is fine; do not invent work).
+1. Simulator agent: S8j2a (PM decision 2026-12-07): MODX M "Mixing" screen for the selected PART, a button under the display like "Scene", with Pan L63–C–R63 and Rev Send 0–127 as Operation Manual Ja B0 p. 100 prints them (facts already under S8j); held notes follow; Rev Send uses the store's own shared reverb (the one the FANTOM-0 CTRL sends use), joined only when a send is above 0 so phones do no extra work; SCENE stores and recalls them when its Mixing switch is On. Starting values must equal today's sound, so every unedited Performance sounds exactly as before (test). Var Send, Dry Level and Mixing 2 stay out.
+2. Simulator agent: S4d check in the same Japanese Operation Manual: if it prints the EL/OP/OSC steps (how the PART buttons become Operator buttons with [SHIFT] for mute), write them with pages and let [SHIFT] + a PART button mute an FM-X Operator of the selected Part (Operators already exist on the page); if not printed, write "not printed" under S4d and stop.
+3. Simulator agent: S5m only on a run where the FANTOM-0 Owner's Manual pp. 32–33 open word for word; otherwise no commit on a run with nothing listed it can do (an idle run is fine; do not invent work). No MIDI out and nothing sent to a keyboard (PM decisions 2026-11-13 and 2026-12-07).
 Others:
 5. Owner: on his phone, play MODX M MCKY Stage Piano and FANTOM-0 MCKY Split Bass/EP across the keyboard and say whether the trimmed samples sound fine (S17d, about 2 minutes); also note how long LOADING shows on mobile data (S7c).
 6. Owner: record a short test set of one MODX M sound on /sampler (USB to the computer, Chrome, defaults) and play it back on the MODX M simulator page with "โหลดชุดเสียงที่อัดเอง"; tells us whether USB audio works (A1e) and is the first step to store banks (A3).
@@ -26,7 +26,7 @@ Others:
 8. Owner: 10-minute real-keyboard test of the /studio read-only buttons ("ทดสอบกับเครื่องจริง" in docs/STUDIO.md). It unblocks the researcher's remaining items (1a, 1d, 3d, 4f, 4h, 4o, 5b, 5e, 5h, 5k) and STUDIO.md 6.
 9. Needs a new task or the interface agent (owner's choice, Waiting on the owner): put the saved 2026-11-14 buying-path patch on main, then link pack pages to the matching simulator page (SIMULATOR.md S6, store part). The simulator and researcher agents do not touch store pages.
 10. Simulator agent, after the owner's listening check: if every 4th note sounds wrong, every 3rd only if still ≤ 20 MB, otherwise only acoustic_grand_piano, acoustic_bass, string_ensemble_1 on the site (S17d).
-11. Simulator agent, after the owner's USB test: S1d (Split Job corrections), S9 (pick a Performance on the real keyboard, documented messages only).
+11. Simulator agent, after the owner's USB test: S1d (Split Job corrections), S9 (pick a Performance on the real keyboard, documented messages only), S12b (send the edited Performance to the MODX M Performance Edit Buffer by Parameter Change only, off by default, behind a back-up-first confirmation; PM decision 2026-12-07).
 12. Simulator agent, after the owner answers on Roland's manuals: S0b, S5b, S5e, S5g, S5h, S8d, S10.
 13. Simulator agent, later: the rest of S3c once step 1 is written; A1b2 only if a real recording clicks at the loop.
 14. Researcher agent (if the owner continues it), later: STUDIO.md item 6 (other keyboards' sound lists), only after the owner's real-keyboard test.
@@ -35,7 +35,7 @@ Others:
 
 Agents add one line each: date · agent · question · options · recommendation. The PM answers in docs/DESIGN_LOG.md under "Decisions by the project manager" and removes the line here.
 
-- 2026-12-06 · simulator · S12 MODX M: Yamaha's Data List prints Parameter Change (F0 43 1n 7F 1C 0D, 4 address bytes) and Bulk Dump for Performances, with a "Performance Edit Buffer" address (SIMULATOR.md S12a); may the MODX M page send the edited Performance to the keyboard? · Options: (a) not yet, keep the no-MIDI-out rule and give steps on the keyboard only; (b) Parameter Change to the Performance Edit Buffer only, off by default, behind a confirmation that warns and says back up first, labelled ยังไม่ได้ทดสอบกับเครื่องจริง, never a Bulk Dump to USER/LIBRARY; (c) also Bulk Dump. · Recommend (b) after the owner's USB test (Next 7), since edit-buffer data is not stored until the player presses STORE; (a) until then. Not started: it sends data to the keyboard, so it waits for this answer.
+None open.
 
 ## Waiting on the owner
 
@@ -67,12 +67,13 @@ Agents add one line each: date · agent · question · options · recommendation
 - MODX M and FANTOM-0 previews and simulator sample parts load FluidR3_GM samples from a third-party host (midi-js-soundfonts on GitHub); if it goes down, those parts go silent (the pages show SAMPLE ERROR). Since S17 (2026-11-29) and S17e (2026-11-30) the simulators and /studio previews load trimmed copies from the site first, the host only as fallback; pack-page previews still use the host. Trimmed files (every 4th note) may sound stretched between recorded notes; not yet checked by ear (S17d, owner).
 - The agents' own network refuses some hosts (gleitz.github.io, mckykeyvintagestore.vercel.app, data.yamaha.com for curl), so some checks run only through web fetch or not at all.
 - The read-only USB buttons (DX7 receive, MODX M Slot Names, FANTOM-0 Scene Name) are untested on real keyboards; some manual facts come from third-party manual copies (Kraft Music, manualmachine.com, manualsonline.com).
-- The PM's live-site check reads page text only, through web fetch: it catches a page that fails to load, not a broken button or layout, and does not show which commit is live. It could not run from 2026-11-20 to 2026-11-24, worked on 2026-11-25, and was blocked again from 2026-11-26 to 2026-12-06 (fetch permission not answered; curl gets no connection); since 2026-12-01 the PM also reads Vercel's deployment status on GitHub, which shows whether the latest commit deployed.
+- The PM's live-site check reads page text only, through web fetch: it catches a page that fails to load, not a broken button or layout, and does not show which commit is live. It could not run from 2026-11-20 to 2026-11-24, worked on 2026-11-25, and was blocked again from 2026-11-26 to 2026-12-07 (fetch permission not answered; curl gets no connection); since 2026-12-01 the PM also reads Vercel's deployment status on GitHub, which shows whether the latest commit deployed.
 - Two agents push to main on their own schedules; a bad push deploys straight to the live site.
 - Pack names and prices are sample data, so the store is not ready for real customers.
 
 ## Done
 
+- 2026-12-06: Facts written from Yamaha's MODX M Data List on how the keyboard receives data (Parameter Change, Bulk Dump, Performance Edit Buffer); nothing is sent from the site yet. The FM-X Coarse/Fine ratio rule is not printed there either, so that edit stays unbuilt.
 - 2026-12-05: MODX M simulator: "EDIT › FM-X Settings" sets Feedback 0–7 and picks one of the store's own six algorithms on FM-X parts, labelled as the store's, not Yamaha's 88 (not tested on a real keyboard).
 - 2026-12-05: Owner's real-keyboard test list got two lines: MODX M Operator Level and Feedback compared with the keyboard, FANTOM-0 Transpose/Octave across a Scene change.
 - 2026-12-05: FANTOM-0 USB audio facts written from Roland's support page (24-bit/96 kHz, 16 stereo channels recording, 2 stereo playback); which channel carries what is still unknown (S5m).
