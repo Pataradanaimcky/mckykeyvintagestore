@@ -38,6 +38,7 @@ import {
   linkedKnobsOf,
   partsForNote,
   pressKnobPosition,
+  pressPartButton,
   pressPartSelect,
   pressScene,
   mixAudio,
@@ -538,6 +539,28 @@ export function ModxPage({ active }: { active: boolean }) {
   const pressPartSelectButton = () => {
     setMutes((m) => pressPartSelect(m, selected, shift));
     setShift(false);
+  };
+
+  // PART [1]–[8]: select the Part; [SHIFT] + PART on an FM-X Part selects Operator 1–8 on the page's
+  // own EDIT › Operator screen (Operation Manual Ja B0 p. 425; PM decision 2026-12-08, S4e).
+  const pressPart = (i: number) => {
+    const r = pressPartButton(i, {
+      shift,
+      partCount: perf.parts.length,
+      selectedEngine: shown.parts[selected]?.engine,
+      usedOperators: opUsed,
+      editing: splitJob !== null || rangeView !== null,
+    });
+    if (r.select !== null) setSelected(r.select);
+    if (r.openOperator) {
+      setSkView(false);
+      setSceneView(false);
+      setMixView(false);
+      setFmView(false);
+      setOpView(true);
+      if (r.operator !== null) setOpFocus(r.operator);
+    }
+    if (r.usedShift) setShift(false);
   };
 
   // [SHIFT] + [SPLIT] opens the Part - Note view; [SPLIT] alone opens Split Job (Operation Manual p. 19).
@@ -1185,6 +1208,9 @@ export function ModxPage({ active }: { active: boolean }) {
                   แตะ Operator แล้วหมุน DATA หรือกด INC / DEC · Level 0–99 · เสียงที่กดค้างเปลี่ยนตามทันที · — = Operator ที่ algorithm ของร้านไม่ได้ใช้
                 </p>
                 <p className="rack-hint leading-snug">
+                  SHIFT + PART 1–8 = เลือก Operator 1–8 ของ Part FM-X นี้ (คู่มือ MODX M หน้า 425: เลือก ไม่ใช่ MUTE) · คู่มือไม่ได้บอกว่าเครื่องแสดงหน้าจอไหนหลังกด หน้านี้เป็นหน้าของร้าน
+                </p>
+                <p className="rack-hint leading-snug">
                   ชื่อและช่วงค่าตามคู่มือ MODX M หน้า 307–308 (Level (Operator Level) 0–99) · บนเครื่อง: [EDIT] → เลือก Part → [NAVIGATION] เลือก Operator 1–8 (หน้า 20–21) → Level · เสียงและ algorithm เป็นของร้าน ไม่ใช่ 88 algorithm ของเครื่อง · Level เป็นเส้นตรง 0–99 เป็นการอ่านของร้าน · ค่าหายเมื่อเปลี่ยน Performance และ SCENE ไม่ได้เก็บ
                 </p>
               </div>
@@ -1296,10 +1322,10 @@ export function ModxPage({ active }: { active: boolean }) {
                     <button
                       type="button"
                       className={`rack-mini sim-part-btn w-full ${mutes[i] ? "is-mute" : ""}`}
-                      disabled={!exists}
+                      disabled={!exists && !(shift && fmPatch && !editOpen)}
                       aria-pressed={selected === i}
-                      onClick={() => setSelected(i)}
-                      aria-label={`เลือก PART ${i + 1}${mutes[i] ? " (MUTE)" : ""}`}
+                      onClick={() => pressPart(i)}
+                      aria-label={shift && fmPatch && !editOpen ? MODX_LABELS.shiftOperator(i + 1) : `เลือก PART ${i + 1}${mutes[i] ? " (MUTE)" : ""}`}
                     >
                       {i + 1}
                     </button>
@@ -1333,7 +1359,7 @@ export function ModxPage({ active }: { active: boolean }) {
                 SPLIT
               </button>
               <p className="rack-hint w-full leading-snug">
-                {shift ? "กด SCENE เพื่อเก็บ · KNOB POSITION เพื่อเก็บค่า · PART SELECT เพื่อ MUTE · SPLIT เพื่อตั้งช่วงโน้ต" : "SPLIT = แบ่งคีย์ · SHIFT + SCENE = STORE · SHIFT + SPLIT = ช่วงโน้ต"}
+                {shift ? `กด SCENE เพื่อเก็บ · KNOB POSITION เพื่อเก็บค่า · PART SELECT เพื่อ MUTE · SPLIT เพื่อตั้งช่วงโน้ต${fmPatch ? " · PART 1–8 เพื่อเลือก Operator" : ""}` : "SPLIT = แบ่งคีย์ · SHIFT + SCENE = STORE · SHIFT + SPLIT = ช่วงโน้ต"}
               </p>
             </div>
           </div>

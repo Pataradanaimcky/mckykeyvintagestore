@@ -744,6 +744,38 @@ export function pressPartSelect(mutes: readonly boolean[], selected: number, shi
   return next;
 }
 
+/** What one press of PART [1]–[8] does on the page. */
+export type PartButtonPress = {
+  /** Part to select, or null to leave the selection. */
+  select: number | null;
+  /** True: open (or stay on) the EDIT › Operator screen of the selected FM-X Part. */
+  openOperator: boolean;
+  /** Operator to move to (0–7), or null to keep the current one. */
+  operator: number | null;
+  /** True when the press used [SHIFT], so the page lets [SHIFT] go. */
+  usedShift: boolean;
+};
+
+/**
+ * PART [1]–[8]. Without [SHIFT] it selects the Part (Quick Guide p. 25). With [SHIFT] on an FM-X
+ * Part it selects Operator 1–8 (Operation Manual Ja B0 p. 425: "[SHIFT] + PART [1] ～ [8] …
+ * オペレーター1～ 8 … を選ぶ"; selects, never mutes). The keyboard's screen after the shortcut is
+ * not printed, so the page shows its own EDIT › Operator screen (PM decision 2026-12-08). An
+ * Operator the store's algorithm does not use opens the screen but keeps the current Operator.
+ * Elements and Oscillators are not on the page, so on AWM2 and AN-X Parts, and while Split Job or
+ * Part - Note is open (`editing`), the press works as before: it selects the Part.
+ */
+export function pressPartButton(
+  button: number,
+  o: { shift: boolean; partCount: number; selectedEngine: Engine | undefined; usedOperators: readonly boolean[]; editing: boolean },
+): PartButtonPress {
+  if (o.shift && o.selectedEngine === "FM-X" && !o.editing && button >= 0 && button < 8) {
+    return { select: null, openOperator: true, operator: o.usedOperators[button] ? button : null, usedShift: true };
+  }
+  const ok = button >= 0 && button < o.partCount;
+  return { select: ok ? button : null, openOperator: false, operator: null, usedShift: false };
+}
+
 /**
  * Control Change numbers a MODX M uses unless the player changed them (MODX M Data List: MIDI
  * Parameter Change Table, SYSTEM, defaults 5F and 5C; MIDI Data Format note *4 for the knobs).

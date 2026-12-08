@@ -36,6 +36,7 @@ export const MODX_LABELS = {
   opUnused: (n: number) => `Operator ${n} ไม่ได้ใช้ในเสียงนี้`,
   opData: "ปุ่มหมุน DATA ตั้ง Level ของ Operator ที่เลือก ใช้ลูกศรเพื่อหมุน",
   opExit: "EXIT ออกจากหน้า Operator Level",
+  shiftOperator: (n: number) => `SHIFT + PART ${n} เลือก Operator ${n} ของ Part FM-X ที่เลือกอยู่ (ไม่ใช่ MUTE)`,
   fmOpen: (n: number) => `EDIT เปิดหน้า FM-X Settings ของ PART ${n} (Algorithm ของร้าน, Feedback)`,
   fmAlgorithm: (n: number, name: string) => `เลือก Algorithm ของร้าน แบบที่ ${n} ${name} (ไม่ใช่ของ Yamaha)`,
   fmFeedback: (v: number) => `เลือก Feedback ตอนนี้ ${v}`,
