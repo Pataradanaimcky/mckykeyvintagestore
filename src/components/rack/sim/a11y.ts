@@ -45,6 +45,7 @@ export const MODX_LABELS = {
   mixCell: (part: number, field: string, v: string) => `เลือก ${field} ของ PART ${part} ตอนนี้ ${v}`,
   mixData: "ปุ่มหมุน DATA ตั้งค่าที่เลือกในหน้า Mixing ใช้ลูกศรเพื่อหมุน",
   mixExit: "EXIT ออกจากหน้า Mixing",
+  kbdCtrl: (part: number, on: boolean) => `Kbd Ctrl ของ PART ${part} ตอนนี้${on ? "เปิด มีเสียงจากคีย์" : "ปิด ไม่มีเสียงจากคีย์"} กดเพื่อสลับ`,
   memoryMissing: (name: string) => `${name} ยังไม่มีในหน้านี้`,
   scene: (n: number, store: boolean) => (store ? `เก็บค่าปัจจุบันไว้ที่ SCENE ${n}` : `เรียก SCENE ${n}`),
   readyMap: "ใช้เลข CC ตามเอกสาร Yamaha กับปุ่มบนหน้า ยังไม่ได้ทดสอบกับเครื่องจริง",

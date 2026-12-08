@@ -19,20 +19,20 @@ const now = {
   links: [true, false, true, false, true, false, true, false],
 };
 
-test("S8j: Memory Switch list follows the manual's eight items (Ja p. 98), three on this page", () => {
+test("S8j: Memory Switch list follows the manual's eight items (Ja p. 98), four on this page", () => {
   assert.deepEqual(
     MEMORY_SWITCHES.map((m) => m.name),
     ["Arpeggio", "Motion Sequencer", "Super Knob", "Super Knob Link", "Mixing", "Keyboard Control", "Amplitude EG", "Arp/MS FX"],
   );
   assert.deepEqual(
     MEMORY_SWITCHES.filter((m) => m.page).map((m) => m.page),
-    ["superKnob", "superKnobLink", "mixing"],
+    ["superKnob", "superKnobLink", "mixing", "keyboardControl"],
   );
 });
 
 test("S8j: scenes without switches recall as before (faders, mutes, knob; Links only when kept)", () => {
   for (const s of scenesOf(perf)) {
-    assert.deepEqual(sceneMemoryOf(s), { superKnob: true, superKnobLink: false, mixing: true });
+    assert.deepEqual(sceneMemoryOf(s), { superKnob: true, superKnobLink: false, mixing: true, keyboardControl: false });
     const r = sceneRecall(s);
     assert.deepEqual(r.levels, s.levels);
     assert.deepEqual(r.mutes, s.mutes);
@@ -57,7 +57,7 @@ test("S8j: a switch set Off leaves that group alone on recall", () => {
   assert.deepEqual(r, {});
   // Storing again keeps the scene's switches.
   scenes = pressScene(scenes, 2, true, { ...now, knob: 0.1 }).scenes;
-  assert.deepEqual(sceneMemoryOf(scenes[2]), { superKnob: false, superKnobLink: false, mixing: false });
+  assert.deepEqual(sceneMemoryOf(scenes[2]), { superKnob: false, superKnobLink: false, mixing: false, keyboardControl: false });
   assert.deepEqual(sceneRecall(scenes[2]), {});
 });
 

@@ -42,6 +42,8 @@ import {
   pressScene,
   mixAudio,
   mixesOf,
+  kbdCtrlOf,
+  toggleKbdCtrl,
   mixFromKnob,
   mixToKnob,
   panText,
@@ -158,6 +160,9 @@ export function ModxPage({ active }: { active: boolean }) {
   const [mixes, setMixes] = useState<PartMix[]>(() => mixesOf(perf));
   const [mixView, setMixView] = useState(false);
   const [mixField, setMixFieldName] = useState<MixField>("pan");
+  // S8j2c: Part Keyboard Control Switch per Part (Scene › Kbd Ctrl, Operation Manual Ja B0 p. 102),
+  // shown as a column on the Mixing screen (store's placement). All On at the start.
+  const [kbd, setKbd] = useState<boolean[]>(() => kbdCtrlOf(perf));
   // S3c step 1: FM-X Part → [EDIT] → Operator 1–8 → Level (Operation Manual Ja B0 pp. 20–21, 307–308).
   // Edited levels per Part (null = the store's patch as it is); lost when the Performance changes.
   const [opLevels, setOpLevels] = useState<(number[] | null)[]>(() => perf.parts.map(() => null));
@@ -222,9 +227,9 @@ export function ModxPage({ active }: { active: boolean }) {
   const engine = useRef<SimEngine | null>(null);
   const loadedFor = useRef(-1);
   const sustain = useRef({ down: false, notes: new Set<number>() });
-  const live = useRef({ perf: shown, mutes, levels, knob, keyTarget, splitKeyTarget });
+  const live = useRef({ perf: shown, mutes, kbd, levels, knob, keyTarget, splitKeyTarget });
   useEffect(() => {
-    live.current = { perf: shown, mutes, levels, knob, keyTarget, splitKeyTarget };
+    live.current = { perf: shown, mutes, kbd, levels, knob, keyTarget, splitKeyTarget };
   });
 
   const ensure = useCallback(() => {
@@ -305,6 +310,7 @@ export function ModxPage({ active }: { active: boolean }) {
     setSkView(false);
     setSceneView(false);
     setMixes(mixesOf(p));
+    setKbd(kbdCtrlOf(p));
     setMixView(false);
     setOpLevels(p.parts.map(() => null));
     setOpView(false);
@@ -426,8 +432,8 @@ export function ModxPage({ active }: { active: boolean }) {
         return;
       }
       const e = ensure();
-      const { perf: p, mutes: m } = live.current;
-      const targets = partsForNote(p, note, m, midiVelocity(velocity)).map((i) => [i, note + (p.parts[i].shift ?? 0)] as [number, number]);
+      const { perf: p, mutes: m, kbd: k } = live.current;
+      const targets = partsForNote(p, note, m, midiVelocity(velocity), k).map((i) => [i, note + (p.parts[i].shift ?? 0)] as [number, number]);
       sustain.current.notes.delete(note);
       e.noteOn(note, targets, velocity);
       setHeld((h) => new Set(h).add(note));
@@ -492,7 +498,7 @@ export function ModxPage({ active }: { active: boolean }) {
   );
 
   const applyScenePress = (i: number, store: boolean) => {
-    const r = pressScene(scenes, i, store, { levels, mutes, knob, links: superKnobLinksOf(sk), mix: mixes });
+    const r = pressScene(scenes, i, store, { levels, mutes, knob, links: superKnobLinksOf(sk), mix: mixes, kbd });
     setScenes(r.scenes);
     setScene(i);
     const s = r.recall;
@@ -502,6 +508,8 @@ export function ModxPage({ active }: { active: boolean }) {
     if (got.levels) setLevels((l) => l.map((v, p) => got.levels?.[p] ?? v));
     if (got.mutes) setMutes((m) => m.map((v, p) => got.mutes?.[p] ?? v));
     if (got.mix) setMixes((m) => m.map((v, p) => got.mix?.[p] ?? v));
+    // S8j2c: Part Keyboard Control Switches come back when the scene's Keyboard Control switch is On.
+    if (got.kbd) setKbd((k) => k.map((v, p) => got.kbd?.[p] ?? v));
     // S8g4: a scene that kept Super Knob Link puts the Links back, then the Super Knob moves the linked knobs.
     const nextSk = withSceneLinks(sk, s);
     const nextKnob = got.knob ?? knob;
@@ -810,7 +818,7 @@ export function ModxPage({ active }: { active: boolean }) {
                               aria-pressed={on}
                               aria-label={MODX_LABELS.memorySwitch(m.name, scene + 1, on)}
                               onClick={() =>
-                                setScenes((sc) => setSceneMemory(sc, scene, group, !on, { levels, mutes, knob, links: superKnobLinksOf(sk), mix: mixes }))
+                                setScenes((sc) => setSceneMemory(sc, scene, group, !on, { levels, mutes, knob, links: superKnobLinksOf(sk), mix: mixes, kbd }))
                               }
                             >
                               {on ? "On" : "Off"}
@@ -835,7 +843,7 @@ export function ModxPage({ active }: { active: boolean }) {
                   Memory On = SCENE {scene + 1} เก็บและเรียกส่วนนั้น · Off = กด SCENE แล้วส่วนนั้นไม่เปลี่ยน · เปิด On = เก็บค่าตอนนี้ของส่วนนั้นไว้ใน SCENE ทันที · กด SCENE 1–8 เพื่อเลือก SCENE
                 </p>
                 <p className="rack-hint leading-snug">
-                  ชื่อรายการตามคู่มือ MODX M หน้า 98 · Mixing ในหน้านี้มี Volume (สไลเดอร์ PART), Mute, Pan และ Rev Send ส่วน Var Send, Dry Level, Cutoff ฯลฯ (หน้า 100–101) ยังไม่มี · SCENE ตั้งต้นของหน้านี้ยังไม่เก็บ Pan / Rev Send จนกว่าจะกด SHIFT + SCENE · — = ส่วนที่หน้านี้ยังไม่มี · ค่าเริ่มต้นของ Memory Switch คู่มือไม่ได้บอก ค่าเริ่มต้นในหน้านี้เป็นของร้าน · เปิด On แล้วเก็บค่าทันที เป็นการอ่านของร้าน
+                  ชื่อรายการตามคู่มือ MODX M หน้า 98 · Mixing ในหน้านี้มี Volume (สไลเดอร์ PART), Mute, Pan และ Rev Send ส่วน Var Send, Dry Level, Cutoff ฯลฯ (หน้า 100–101) ยังไม่มี · Keyboard Control = Kbd Ctrl ของแต่ละ Part (หน้า 102 ตั้งได้ในหน้า Mixing) · SCENE ตั้งต้นของหน้านี้ยังไม่เก็บ Pan / Rev Send / Kbd Ctrl จนกว่าจะกด SHIFT + SCENE · — = ส่วนที่หน้านี้ยังไม่มี · ค่าเริ่มต้นของ Memory Switch คู่มือไม่ได้บอก ค่าเริ่มต้นในหน้านี้เป็นของร้าน · เปิด On แล้วเก็บค่าทันที เป็นการอ่านของร้าน
                 </p>
               </div>
             ) : mixView ? (
@@ -845,15 +853,16 @@ export function ModxPage({ active }: { active: boolean }) {
                     <span className="truncate">Mixing</span>
                     <span className="rack-lcd-small">PART {selected + 1}</span>
                   </div>
-                  <div className="sim-range sim-sk-head rack-lcd-small">
+                  <div className="sim-range sim-mix sim-sk-head rack-lcd-small">
                     <span />
                     <span>Part</span>
                     <span>Pan</span>
                     <span>Rev Send</span>
+                    <span>Kbd Ctrl</span>
                   </div>
                   <ol className="sim-ranges">
                     {shown.parts.map((p, i) => (
-                      <li key={i} className="sim-range">
+                      <li key={i} className="sim-range sim-mix">
                         <span>{i + 1}</span>
                         <span className="truncate">{p.name}</span>
                         {(["pan", "rev"] as const).map((field) => {
@@ -877,6 +886,18 @@ export function ModxPage({ active }: { active: boolean }) {
                             </button>
                           );
                         })}
+                        <button
+                          type="button"
+                          className={`sim-range-cell ${kbd[i] !== false ? "is-sel" : ""}`}
+                          aria-pressed={kbd[i] !== false}
+                          aria-label={MODX_LABELS.kbdCtrl(i + 1, kbd[i] !== false)}
+                          onClick={() => {
+                            setSelected(i);
+                            setKbd((k) => toggleKbdCtrl(k, i));
+                          }}
+                        >
+                          {kbd[i] !== false ? "On" : "Off"}
+                        </button>
                       </li>
                     ))}
                   </ol>
@@ -901,6 +922,9 @@ export function ModxPage({ active }: { active: boolean }) {
                 </div>
                 <p className="rack-hint leading-snug">
                   แตะช่องแล้วหมุน DATA หรือกด INC / DEC · Pan L63–C–R63 · Rev Send 0–127 ส่งเข้ารีเวิร์บของร้าน (ไม่ใช่เอฟเฟกต์ของ Yamaha) · เสียงที่กดค้างเปลี่ยนตามทันที · SHIFT + SCENE เก็บค่าเมื่อ Memory Switch Mixing เป็น On
+                </p>
+                <p className="rack-hint leading-snug">
+                  Kbd Ctrl Off = Part นั้นไม่มีเสียงจากคีย์ (คีย์บนจอ คีย์คอมพิวเตอร์ และคีย์บอร์ด USB) · แตะเพื่อสลับ On / Off · โน้ตที่กดค้างอยู่ดังต่อจนปล่อย · SHIFT + SCENE เก็บไว้ และ SCENE เรียกคืนเมื่อ Memory Switch Keyboard Control เป็น On · บนเครื่องอยู่ที่ Scene › Kbd Ctrl (คู่มือ MODX M หน้า 102) การวางไว้ในหน้า Mixing เป็นของร้าน · เริ่มต้น On ทุก Part เป็นของร้าน
                 </p>
                 <p className="rack-hint leading-snug">
                   บนเครื่อง: [PERFORMANCE (HOME)] → แตะ Mixing (คู่มือ MODX M หน้า 18) · ชื่อและช่วงค่าตามหน้า 94 (Pan, Rev Send) และหน้า 100 (Scene › Mixing 1) · ค่าเริ่มต้น C และ 0 เป็นของร้าน · Pan และระดับส่งเป็นเส้นตรง เป็นการอ่านของร้าน · Var Send และ Dry Level ยังไม่มี · ค่าหายเมื่อเปลี่ยน Performance
@@ -1186,6 +1210,7 @@ export function ModxPage({ active }: { active: boolean }) {
                   <span>
                     PART {selected + 1} {part ? `${part.engine} ${noteName(part.low)}–${noteName(part.high)} VEL ${part.velLow ?? VEL_MIN}–${part.velHigh ?? VEL_MAX}` : "—"}
                     {mutes[selected] ? " MUTE" : ""}
+                    {kbd[selected] === false ? " KBD CTRL OFF" : ""}
                   </span>
                   <span>{statusText}</span>
                 </div>
@@ -1284,7 +1309,7 @@ export function ModxPage({ active }: { active: boolean }) {
             </div>
           </div>
 
-          {/* Scene buttons. As on the keyboard, [SHIFT] + SCENE stores the current faders, mutes, knob and Super Knob Links (S8g4). */}
+          {/* Scene buttons. As on the keyboard, [SHIFT] + SCENE stores the current faders, mutes, knob, Super Knob Links (S8g4), Pan / Rev Send (S8j2a) and Kbd Ctrl (S8j2c). */}
           <div className="rack-panel col-span-6 md:col-span-3">
             <p className="rack-title">SCENE</p>
             <div className="grid grid-cols-4 gap-1" role="group" aria-label="Scene">

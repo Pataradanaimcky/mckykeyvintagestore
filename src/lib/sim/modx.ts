@@ -91,6 +91,26 @@ export interface Scene {
    * (the page's default scenes), so a recall leaves Pan and Rev Send as they are.
    */
   mix?: PartMix[];
+  /**
+   * S8j2c: Part Keyboard Control Switch of each Part kept in the scene (Scene › Kbd Ctrl, MODX M
+   * Operation Manual Ja B0 p. 102), used on recall when the Keyboard Control switch is On. Missing =
+   * the scene does not keep them (the page's default scenes), so a recall leaves them as they are.
+   */
+  kbd?: boolean[];
+}
+
+/**
+ * S8j2c: Part Keyboard Control Switch, Off / On per Part (Scene › Kbd Ctrl, Operation Manual Ja B0
+ * p. 102): a Part set Off does not sound from the keys. Every Part starts On, the store's choice,
+ * which is how the page played before; Yamaha's starting values are not used.
+ */
+export const kbdCtrlOf = (perf: Performance): boolean[] => perf.parts.map(() => true);
+
+/** Turns one Part's Keyboard Control Switch Off or On. Unknown Parts change nothing. */
+export function toggleKbdCtrl(kbd: readonly boolean[], part: number): boolean[] {
+  const next = kbd.slice();
+  if (part >= 0 && part < next.length) next[part] = !next[part];
+  return next;
 }
 
 /**
@@ -151,7 +171,7 @@ export const mixIsStart = (m: PartMix) => m.pan === 0 && m.rev === 0;
 /**
  * Memory Switch items on the Scene screen, in the manual's order ([PERFORMANCE (HOME)] → Scene,
  * Operation Manual Ja p. 98, values Off / On). `page` = the group this page has; the others
- * (Arpeggio, Motion Sequencer, Keyboard Control, Amplitude EG, Arp/MS FX) are not on this page.
+ * (Arpeggio, Motion Sequencer, Amplitude EG, Arp/MS FX) are not on this page.
  * Yamaha's default switch settings are not printed.
  */
 export const MEMORY_SWITCHES = [
@@ -160,7 +180,7 @@ export const MEMORY_SWITCHES = [
   { name: "Super Knob", page: "superKnob" },
   { name: "Super Knob Link", page: "superKnobLink" },
   { name: "Mixing", page: "mixing" },
-  { name: "Keyboard Control", page: null },
+  { name: "Keyboard Control", page: "keyboardControl" },
   { name: "Amplitude EG", page: null },
   { name: "Arp/MS FX", page: null },
 ] as const;
@@ -170,12 +190,23 @@ export interface SceneMemory {
   superKnob: boolean;
   superKnobLink: boolean;
   mixing: boolean;
+  /** S8j2c: Part Keyboard Control Switches (Scene › Kbd Ctrl, p. 102). */
+  keyboardControl: boolean;
 }
 export type MemoryGroup = keyof SceneMemory;
 
-/** A scene's Memory Switches; a scene without them keeps what the page kept before S8j. */
-export const sceneMemoryOf = (scene: Scene): SceneMemory =>
-  scene.memory ?? { superKnob: true, superKnobLink: !!scene.links, mixing: true };
+/**
+ * A scene's Memory Switches; a scene without them keeps what the page kept before S8j. Keyboard
+ * Control is On only once the scene kept the switches (like Super Knob Link), so the page's default
+ * scenes never change them.
+ */
+export const sceneMemoryOf = (scene: Scene): SceneMemory => ({
+  superKnob: true,
+  superKnobLink: !!scene.links,
+  mixing: true,
+  keyboardControl: !!scene.kbd,
+  ...scene.memory,
+});
 
 /**
  * Sets one Memory Switch of one scene. On the keyboard an edit on the Scene screen is recorded to the
@@ -187,7 +218,7 @@ export function setSceneMemory(
   slot: number,
   group: MemoryGroup,
   on: boolean,
-  now: { levels: readonly number[]; mutes: readonly boolean[]; knob: number; links: readonly boolean[]; mix?: readonly PartMix[] },
+  now: { levels: readonly number[]; mutes: readonly boolean[]; knob: number; links: readonly boolean[]; mix?: readonly PartMix[]; kbd?: readonly boolean[] },
 ): Scene[] {
   const s = scenes[slot];
   if (!s) return scenes.slice();
@@ -199,19 +230,28 @@ export function setSceneMemory(
   }
   if (on && group === "superKnob") next.knob = clamp01(now.knob);
   if (on && group === "superKnobLink") next.links = now.links.slice();
+  if (on && group === "keyboardControl" && now.kbd) next.kbd = now.kbd.slice();
   const out = scenes.slice();
   out[slot] = next;
   return out;
 }
 
 /** What a recall of this scene changes: only the groups whose Memory Switch is On. */
-export function sceneRecall(scene: Scene): { levels?: number[]; mutes?: boolean[]; knob?: number; links?: boolean[]; mix?: PartMix[] } {
+export function sceneRecall(scene: Scene): {
+  levels?: number[];
+  mutes?: boolean[];
+  knob?: number;
+  links?: boolean[];
+  mix?: PartMix[];
+  kbd?: boolean[];
+} {
   const m = sceneMemoryOf(scene);
   return {
     ...(m.mixing ? { levels: scene.levels, mutes: scene.mutes } : {}),
     ...(m.mixing && scene.mix ? { mix: scene.mix } : {}),
     ...(m.superKnob ? { knob: scene.knob } : {}),
     ...(m.superKnobLink && scene.links ? { links: scene.links } : {}),
+    ...(m.keyboardControl && scene.kbd ? { kbd: scene.kbd } : {}),
   };
 }
 
@@ -254,12 +294,19 @@ export const inLimit = (value: number, low: number, high: number) =>
 
 /**
  * Parts that sound for `note`: inside the Note Limit and not muted. With `velocity` (MIDI 1..127)
- * the part's Velocity Limit counts too.
+ * the part's Velocity Limit counts too. With `kbd`, a Part whose Keyboard Control Switch is Off
+ * (false) does not sound from the keys (S8j2c, Operation Manual Ja B0 p. 102).
  */
-export function partsForNote(perf: Performance, note: number, mutes: readonly boolean[] = [], velocity?: number): number[] {
+export function partsForNote(
+  perf: Performance,
+  note: number,
+  mutes: readonly boolean[] = [],
+  velocity?: number,
+  kbd: readonly boolean[] = [],
+): number[] {
   const out: number[] = [];
   perf.parts.forEach((p, i) => {
-    if (i >= MAX_PARTS || mutes[i] || !inLimit(note, p.low, p.high)) return;
+    if (i >= MAX_PARTS || mutes[i] || kbd[i] === false || !inLimit(note, p.low, p.high)) return;
     if (velocity !== undefined && !inLimit(velocity, p.velLow ?? VEL_MIN, p.velHigh ?? VEL_MAX)) return;
     out.push(i);
   });
@@ -614,6 +661,7 @@ export function storeScene(
   knob: number,
   links?: readonly boolean[],
   mix?: readonly PartMix[],
+  kbd?: readonly boolean[],
 ): Scene[] {
   const next = scenes.slice();
   const memory = scenes[slot]?.memory;
@@ -623,6 +671,7 @@ export function storeScene(
     knob: clamp01(knob),
     ...(links ? { links: links.slice() } : {}),
     ...(mix ? { mix: mix.map((m) => ({ ...m })) } : {}),
+    ...(kbd ? { kbd: kbd.slice() } : {}),
     ...(memory ? { memory: { ...memory } } : {}),
   };
   return next;
@@ -647,9 +696,16 @@ export function pressScene(
   scenes: readonly Scene[],
   slot: number,
   shift: boolean,
-  now: { levels: readonly number[]; mutes: readonly boolean[]; knob: number; links?: readonly boolean[]; mix?: readonly PartMix[] },
+  now: {
+    levels: readonly number[];
+    mutes: readonly boolean[];
+    knob: number;
+    links?: readonly boolean[];
+    mix?: readonly PartMix[];
+    kbd?: readonly boolean[];
+  },
 ): { scenes: Scene[]; recall: Scene | null } {
-  if (shift) return { scenes: storeScene(scenes, slot, now.levels, now.mutes, now.knob, now.links, now.mix), recall: null };
+  if (shift) return { scenes: storeScene(scenes, slot, now.levels, now.mutes, now.knob, now.links, now.mix, now.kbd), recall: null };
   return { scenes: scenes.slice(), recall: scenes[slot] ?? null };
 }
 
