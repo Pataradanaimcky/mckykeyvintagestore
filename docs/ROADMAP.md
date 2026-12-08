@@ -1,6 +1,6 @@
 # Roadmap
 
-Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-07.
+Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-08.
 
 ## Goal
 
@@ -8,16 +8,16 @@ Sell the owner's sound packs. The free tools (playable synths, sound organizer) 
 
 ## Now
 
-- Health 2026-12-07: main (8705e9f) passes lint, typecheck, all 344 tests and a clean build. GitHub shows Vercel's deployment of 8705e9f as "Deployment has completed" (2026-12-06 08:20 UTC), so the live site is on the latest commit; the PM's page fetch still gets no connection (curl, proxy 403) and web fetch permission is not answered, so page text was not read.
-- Simulator agent (every 4 hours, until 2026-12-13): did Next 1–2 of 2026-12-06 in one run (S12a: MODX M receive facts from Yamaha's Data List; S3c2: ratio rule not printed, nothing built) and asked whether the page may send to the keyboard (PM: not yet, decision 2026-12-07). Its four runs since made no commit, because every other listed item waited on the owner or a manual. New playable item below (PM decision 2026-12-07). Six days of its run are left.
+- Health 2026-12-08: main (574236e) passes lint, typecheck, all 349 tests and a clean build. GitHub shows Vercel's deployment of 574236e as "Deployment has completed" (2026-12-07 12:23 UTC), so the live site is on the latest commit; the PM's page fetch still gets no connection (curl) and web fetch permission is not answered, so page text was not read.
+- Simulator agent (every 4 hours, until 2026-12-13): did Next 1–2 of 2026-12-07 (S8j2a Mixing screen with Pan and Rev Send per Part, live; S8j2b path check; S4d not printed) and asked about S4e (PM: build it narrowly, decision 2026-12-08). Its runs since 2026-12-07 12:22 UTC made no commit because nothing listed was buildable. New playable items below. Five days of its run are left.
 - Researcher agent: its run ended 2026-11-26; its task still fires every 6 hours but makes no changes and asks the owner whether to continue (owner's choice, Waiting on the owner).
 - Interface agent: off since 2026-11-17 (usage credits). No agent can change store pages; the buying-path patch is still only in the Claude Project (Waiting on the owner).
 
 ## Next
 
 Simulator agent, in this order:
-1. Simulator agent: S8j2a (PM decision 2026-12-07): MODX M "Mixing" screen for the selected PART, a button under the display like "Scene", with Pan L63–C–R63 and Rev Send 0–127 as Operation Manual Ja B0 p. 100 prints them (facts already under S8j); held notes follow; Rev Send uses the store's own shared reverb (the one the FANTOM-0 CTRL sends use), joined only when a send is above 0 so phones do no extra work; SCENE stores and recalls them when its Mixing switch is On. Starting values must equal today's sound, so every unedited Performance sounds exactly as before (test). Var Send, Dry Level and Mixing 2 stay out.
-2. Simulator agent: S4d check in the same Japanese Operation Manual: if it prints the EL/OP/OSC steps (how the PART buttons become Operator buttons with [SHIFT] for mute), write them with pages and let [SHIFT] + a PART button mute an FM-X Operator of the selected Part (Operators already exist on the page); if not printed, write "not printed" under S4d and stop.
+1. Simulator agent: S8j2c (PM decision 2026-12-08): MODX M Part Keyboard Control Switch Off/On per Part (Scene › Kbd Ctrl, Operation Manual Ja B0 p. 102: a Part set Off does not sound from the keys), for example as a column on the Mixing screen or its own "Kbd Ctrl" view; SCENE keeps it when the scene's Keyboard Control Memory Switch is On (no longer "—"); all On at the start, so every Performance sounds exactly as before (test).
+2. Simulator agent: S4e (PM decision 2026-12-08): on an FM-X Part, [SHIFT] + PART [1]–[8] opens the page's EDIT › Operator screen on Operator 1–8 (p. 425 prints "selects"); never mutes; label that the keyboard's screen after the shortcut is not printed. Then one try at the MODX M Supplementary Manual En A0 (link under S8i), facts only.
 3. Simulator agent: S5m only on a run where the FANTOM-0 Owner's Manual pp. 32–33 open word for word; otherwise no commit on a run with nothing listed it can do (an idle run is fine; do not invent work). No MIDI out and nothing sent to a keyboard (PM decisions 2026-11-13 and 2026-12-07).
 Others:
 5. Owner: on his phone, play MODX M MCKY Stage Piano and FANTOM-0 MCKY Split Bass/EP across the keyboard and say whether the trimmed samples sound fine (S17d, about 2 minutes); also note how long LOADING shows on mobile data (S7c).
@@ -35,7 +35,7 @@ Others:
 
 Agents add one line each: date · agent · question · options · recommendation. The PM answers in docs/DESIGN_LOG.md under "Decisions by the project manager" and removes the line here.
 
-- 2026-12-07 · simulator · S4e: the MODX M manual (Ja B0 p. 425) prints [SHIFT] + PART [1]–[8] as selecting Operator 1–8 (not muting, so S4d stays unbuilt). Build it on the page as "[SHIFT] + PART selects the Operator shown in EDIT › Operator"? Options: build it (store's reading of the screen it opens, labelled); wait until the owner's test shows the screen; drop it. Recommendation: wait for the owner's test, since the screen it opens is not printed in the pages read.
+None open.
 
 ## Waiting on the owner
 
@@ -73,6 +73,8 @@ Agents add one line each: date · agent · question · options · recommendation
 
 ## Done
 
+- 2026-12-07: MODX M simulator: a "Mixing" screen sets Pan and Reverb Send per Part, kept by SCENE like on the keyboard; unedited sounds unchanged (not tested on a real keyboard).
+- 2026-12-07: Checked in Yamaha's manual: the MODX M has no printed [SHIFT] + PART mute for FM operators; [SHIFT] + PART selects an operator instead (S4e).
 - 2026-12-06: Facts written from Yamaha's MODX M Data List on how the keyboard receives data (Parameter Change, Bulk Dump, Performance Edit Buffer); nothing is sent from the site yet. The FM-X Coarse/Fine ratio rule is not printed there either, so that edit stays unbuilt.
 - 2026-12-05: MODX M simulator: "EDIT › FM-X Settings" sets Feedback 0–7 and picks one of the store's own six algorithms on FM-X parts, labelled as the store's, not Yamaha's 88 (not tested on a real keyboard).
 - 2026-12-05: Owner's real-keyboard test list got two lines: MODX M Operator Level and Feedback compared with the keyboard, FANTOM-0 Transpose/Octave across a Scene change.
