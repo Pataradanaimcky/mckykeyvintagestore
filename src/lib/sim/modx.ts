@@ -121,15 +121,25 @@ export function toggleKbdCtrl(kbd: readonly boolean[], part: number): boolean[] 
 export interface PartMix {
   pan: number;
   rev: number;
+  /**
+   * S8j2d: Cutoff and Res of Scene › Mixing 2 as offsets −64..+63 (Offset On, Operation Manual Ja B0
+   * pp. 100–101), moving the page's own filter of the Part (see `filterWithOffsets`). 0 = unchanged.
+   */
+  cutoff: number;
+  res: number;
 }
 export type MixField = keyof PartMix;
 export const MIX_BOUNDS: Record<MixField, { min: number; max: number }> = {
   pan: { min: -63, max: 63 },
   rev: { min: 0, max: 127 },
+  cutoff: { min: -64, max: 63 },
+  res: { min: -64, max: 63 },
 };
-export const MIX_START: PartMix = { pan: 0, rev: 0 };
+export const MIX_START: PartMix = { pan: 0, rev: 0, cutoff: 0, res: 0 };
+/** Scene › Mixing 1 (Pan, Rev Send) and Mixing 2 (Cutoff, Res) fields this page has, in the manual's tab order. */
+export const MIX_TABS = { 1: ["pan", "rev"], 2: ["cutoff", "res"] } as const satisfies Record<1 | 2, readonly MixField[]>;
 
-/** The Pan and Rev Send a Performance starts with: C and 0 on every Part. */
+/** The Pan, Rev Send and filter offsets a Performance starts with: C, 0, 0, 0 on every Part. */
 export const mixesOf = (perf: Performance): PartMix[] => perf.parts.map(() => ({ ...MIX_START }));
 
 /** Sets Pan or Rev Send of one Part, whole numbers inside the printed range. Non-numbers and unknown Parts change nothing. */
@@ -165,8 +175,44 @@ export const panText = (pan: number) => (pan === 0 ? "C" : pan < 0 ? `L${-pan}` 
  */
 export const mixAudio = (m: PartMix) => ({ pan: clamp01((m.pan + 63) / 126) * 2 - 1, send: clamp01(m.rev / 127) });
 
-/** True when a Part's Mixing is as it starts, so the audio needs no panner or reverb send for it. */
+/** True when a Part's Pan and Rev Send are as they start, so the audio needs no panner or reverb send for it. */
 export const mixIsStart = (m: PartMix) => m.pan === 0 && m.rev === 0;
+
+/** A Mixing 2 offset as the keyboard prints a signed value: "-64" … "0" … "+63". */
+export const offsetText = (v: number) => (v > 0 ? `+${v}` : `${v}`);
+
+/** Q of the AWM2 tone filter as it starts (Butterworth, the value the engine has always used). */
+export const TONE_Q = 0.7071;
+
+/** True when the page has a filter that Mixing 2 Cutoff / Res can move on this engine (FM-X parts have none). */
+export const mixHasFilter = (engine: Engine) => engine === "AN-X" || engine === "AWM2";
+
+/**
+ * S8j2d: a Part's filter after its Mixing 2 Cutoff and Res offsets. The keyboard prints only the
+ * names and the −64..+63 range (pp. 100–101); how far an offset moves the page's filter is the
+ * store's reading: AN-X cutoff and resonance (0..1) move by offset / 128; on AWM2 parts Cutoff moves
+ * the BRIGHT tone filter by offset / 64 (it cannot open past "as recorded") and Res sets its Q from
+ * TONE_Q, ×2 every +16. FM-X parts have no filter on this page, so nothing changes. An offset of 0
+ * gives back exactly what came in, so unedited Performances sound as before.
+ */
+export function filterWithOffsets(
+  part: Pick<Part, "engine" | "an">,
+  c: { cutoff?: number; bright?: number },
+  m: Pick<PartMix, "cutoff" | "res">,
+): { cutoff?: number; bright?: number; res?: number; q?: number } {
+  const out: { cutoff?: number; bright?: number; res?: number; q?: number } = {};
+  if (part.engine === "AN-X") {
+    if (c.cutoff !== undefined) out.cutoff = m.cutoff === 0 ? c.cutoff : clamp01(c.cutoff + m.cutoff / 128);
+    if (part.an) out.res = m.res === 0 ? part.an.res : clamp01(part.an.res + m.res / 128);
+  } else if (part.engine === "AWM2") {
+    if (c.bright !== undefined) out.bright = m.cutoff === 0 ? c.bright : clamp01(c.bright + m.cutoff / 64);
+    out.q = m.res === 0 ? TONE_Q : Math.min(12, Math.max(0.1, TONE_Q * 2 ** (m.res / 16)));
+  } else {
+    if (c.cutoff !== undefined) out.cutoff = c.cutoff;
+    if (c.bright !== undefined) out.bright = c.bright;
+  }
+  return out;
+}
 
 /**
  * Memory Switch items on the Scene screen, in the manual's order ([PERFORMANCE (HOME)] → Scene,

@@ -41,8 +41,13 @@ import {
   pressPartButton,
   pressPartSelect,
   pressScene,
+  filterWithOffsets,
+  MIX_START,
+  MIX_TABS,
+  mixHasFilter,
   mixAudio,
   mixesOf,
+  offsetText,
   kbdCtrlOf,
   toggleKbdCtrl,
   mixFromKnob,
@@ -143,6 +148,10 @@ const MIDI_TEXT = {
  * faders, a Super Knob with LEFT / MID / RIGHT, eight Scenes, and play from the screen keys, the
  * computer keyboard or a USB keyboard. An emulation with the store's own sounds; see docs/SIMULATOR.md.
  */
+/** S8j2a / S8j2d: Mixing field names as the keyboard prints them, and how each value is shown. */
+const MIX_NAMES: Record<MixField, string> = { pan: "Pan", rev: "Rev Send", cutoff: "Cutoff", res: "Res" };
+const mixText = (field: MixField, v: number) => (field === "pan" ? panText(v) : field === "rev" ? `${v}` : offsetText(v));
+
 export function ModxPage({ active }: { active: boolean }) {
   const [perfIndex, setPerfIndex] = useState(0);
   const perf = PERFORMANCES[perfIndex];
@@ -161,6 +170,7 @@ export function ModxPage({ active }: { active: boolean }) {
   const [mixes, setMixes] = useState<PartMix[]>(() => mixesOf(perf));
   const [mixView, setMixView] = useState(false);
   const [mixField, setMixFieldName] = useState<MixField>("pan");
+  const [mixTab, setMixTab] = useState<1 | 2>(1);
   // S8j2c: Part Keyboard Control Switch per Part (Scene › Kbd Ctrl, Operation Manual Ja B0 p. 102),
   // shown as a column on the Mixing screen (store's placement). All On at the start.
   const [kbd, setKbd] = useState<boolean[]>(() => kbdCtrlOf(perf));
@@ -214,6 +224,8 @@ export function ModxPage({ active }: { active: boolean }) {
   const [splitJob, setSplitJob] = useState<SplitJob | null>(null);
   const [splitIndex, setSplitIndex] = useState(0);
   const shown = withRanges(perf, ranges);
+  // S8j2d: Mixing 2 Cutoff / Res only on Parts the page has a filter for.
+  const mixEditable = mixTab === 1 || mixHasFilter(perf.parts[selected]?.engine ?? "FM-X");
   // While keyboard entry is on, a key sets the value under the cursor instead of playing.
   const keyTarget = rangeView === "note" && keyEntry ? { part: selected, field: rangeField } : null;
   const splitKeyTarget = splitJob && keyEntry ? splitIndex : null;
@@ -265,11 +277,13 @@ export function ModxPage({ active }: { active: boolean }) {
     perf.parts.forEach((_, i) => {
       const c = linkedControls(perf, i, levels[i] ?? 0, assigns, assignValues);
       e.setLevel(i, mutes[i] ? 0 : c.level);
-      if (c.cutoff !== undefined) e.setCutoff(i, c.cutoff);
-      if (c.bright !== undefined) e.setBright(i, c.bright);
+      // S8j2d: Mixing 2 Cutoff / Res offsets on the Part's own filter (0 = as before).
+      const f = filterWithOffsets(perf.parts[i], c, mixes[i] ?? MIX_START);
+      if (f.cutoff !== undefined) e.setCutoff(i, f.cutoff, f.res);
+      if (f.bright !== undefined) e.setBright(i, f.bright, f.q);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- assigns is rebuilt from perf and sk
-  }, [perf, perfIndex, levels, mutes, knob, assignValues, sk, loading]);
+  }, [perf, perfIndex, levels, mutes, knob, assignValues, sk, mixes, loading]);
 
   // S8j2a: Pan and Rev Send reach the part channels (again after each load). Parts at C / 0 add nothing.
   useEffect(() => {
@@ -866,77 +880,102 @@ export function ModxPage({ active }: { active: boolean }) {
                   Memory On = SCENE {scene + 1} เก็บและเรียกส่วนนั้น · Off = กด SCENE แล้วส่วนนั้นไม่เปลี่ยน · เปิด On = เก็บค่าตอนนี้ของส่วนนั้นไว้ใน SCENE ทันที · กด SCENE 1–8 เพื่อเลือก SCENE
                 </p>
                 <p className="rack-hint leading-snug">
-                  ชื่อรายการตามคู่มือ MODX M หน้า 98 · Mixing ในหน้านี้มี Volume (สไลเดอร์ PART), Mute, Pan และ Rev Send ส่วน Var Send, Dry Level, Cutoff ฯลฯ (หน้า 100–101) ยังไม่มี · Keyboard Control = Kbd Ctrl ของแต่ละ Part (หน้า 102 ตั้งได้ในหน้า Mixing) · SCENE ตั้งต้นของหน้านี้ยังไม่เก็บ Pan / Rev Send / Kbd Ctrl จนกว่าจะกด SHIFT + SCENE · — = ส่วนที่หน้านี้ยังไม่มี · ค่าเริ่มต้นของ Memory Switch คู่มือไม่ได้บอก ค่าเริ่มต้นในหน้านี้เป็นของร้าน · เปิด On แล้วเก็บค่าทันที เป็นการอ่านของร้าน
+                  ชื่อรายการตามคู่มือ MODX M หน้า 98 · Mixing ในหน้านี้มี Volume (สไลเดอร์ PART), Mute, Pan, Rev Send, Cutoff และ Res ส่วน Var Send, Dry Level, FEG Depth (หน้า 100–101) ยังไม่มี · Keyboard Control = Kbd Ctrl ของแต่ละ Part (หน้า 102 ตั้งได้ในหน้า Mixing) · SCENE ตั้งต้นของหน้านี้ยังไม่เก็บ Pan / Rev Send / Cutoff / Res / Kbd Ctrl จนกว่าจะกด SHIFT + SCENE · — = ส่วนที่หน้านี้ยังไม่มี · ค่าเริ่มต้นของ Memory Switch คู่มือไม่ได้บอก ค่าเริ่มต้นในหน้านี้เป็นของร้าน · เปิด On แล้วเก็บค่าทันที เป็นการอ่านของร้าน
                 </p>
               </div>
             ) : mixView ? (
               <div className="flex flex-col gap-2">
                 <div className="rack-lcd sim-display">
                   <div className="rack-lcd-row">
-                    <span className="truncate">Mixing</span>
+                    <span className="truncate">Mixing {mixTab}</span>
                     <span className="rack-lcd-small">PART {selected + 1}</span>
                   </div>
                   <div className="sim-range sim-mix sim-sk-head rack-lcd-small">
                     <span />
                     <span>Part</span>
-                    <span>Pan</span>
-                    <span>Rev Send</span>
-                    <span>Kbd Ctrl</span>
+                    {MIX_TABS[mixTab].map((f) => (
+                      <span key={f}>{MIX_NAMES[f]}</span>
+                    ))}
+                    <span>{mixTab === 1 ? "Kbd Ctrl" : ""}</span>
                   </div>
                   <ol className="sim-ranges">
-                    {shown.parts.map((p, i) => (
-                      <li key={i} className="sim-range sim-mix">
-                        <span>{i + 1}</span>
-                        <span className="truncate">{p.name}</span>
-                        {(["pan", "rev"] as const).map((field) => {
-                          const v = mixes[i]?.[field] ?? 0;
-                          const text = field === "pan" ? panText(v) : `${v}`;
-                          const sel = i === selected && field === mixField;
-                          return (
+                    {shown.parts.map((p, i) => {
+                      const hasField = mixTab === 1 || mixHasFilter(p.engine);
+                      return (
+                        <li key={i} className="sim-range sim-mix">
+                          <span>{i + 1}</span>
+                          <span className="truncate">{p.name}</span>
+                          {MIX_TABS[mixTab].map((field, n) => {
+                            const text = hasField ? mixText(field, mixes[i]?.[field] ?? 0) : "—";
+                            const sel = hasField && i === selected && field === mixField;
+                            return (
+                              <button
+                                key={field}
+                                ref={i === 0 && n === 0 ? mixFirstRef : undefined}
+                                type="button"
+                                className={`sim-range-cell ${sel ? "is-sel" : ""}`}
+                                aria-pressed={sel}
+                                disabled={!hasField}
+                                aria-label={MODX_LABELS.mixCell(i + 1, MIX_NAMES[field], hasField ? text : "ไม่มีฟิลเตอร์ใน Part FM-X ของหน้านี้")}
+                                onClick={() => {
+                                  setSelected(i);
+                                  setMixFieldName(field);
+                                }}
+                              >
+                                {text}
+                              </button>
+                            );
+                          })}
+                          {mixTab === 1 ? (
                             <button
-                              key={field}
-                              ref={i === 0 && field === "pan" ? mixFirstRef : undefined}
                               type="button"
-                              className={`sim-range-cell ${sel ? "is-sel" : ""}`}
-                              aria-pressed={sel}
-                              aria-label={MODX_LABELS.mixCell(i + 1, field === "pan" ? "Pan" : "Rev Send", text)}
+                              className={`sim-range-cell ${kbd[i] !== false ? "is-sel" : ""}`}
+                              aria-pressed={kbd[i] !== false}
+                              aria-label={MODX_LABELS.kbdCtrl(i + 1, kbd[i] !== false)}
                               onClick={() => {
                                 setSelected(i);
-                                setMixFieldName(field);
+                                setKbd((k) => toggleKbdCtrl(k, i));
                               }}
                             >
-                              {text}
+                              {kbd[i] !== false ? "On" : "Off"}
                             </button>
-                          );
-                        })}
-                        <button
-                          type="button"
-                          className={`sim-range-cell ${kbd[i] !== false ? "is-sel" : ""}`}
-                          aria-pressed={kbd[i] !== false}
-                          aria-label={MODX_LABELS.kbdCtrl(i + 1, kbd[i] !== false)}
-                          onClick={() => {
-                            setSelected(i);
-                            setKbd((k) => toggleKbdCtrl(k, i));
-                          }}
-                        >
-                          {kbd[i] !== false ? "On" : "Off"}
-                        </button>
-                      </li>
-                    ))}
+                          ) : (
+                            <span className="rack-lcd-small">{p.engine}</span>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ol>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {([1, 2] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className="rack-mini"
+                      aria-pressed={mixTab === t}
+                      aria-label={MODX_LABELS.mixTab(t)}
+                      onClick={() => {
+                        setMixTab(t);
+                        setMixFieldName(MIX_TABS[t][0]);
+                      }}
+                    >
+                      Mixing {t}
+                    </button>
+                  ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <SimKnob
                     name={MODX_LABELS.mixData}
                     label="DATA"
-                    hint={mixField === "pan" ? panText(mixes[selected]?.pan ?? 0) : `${mixes[selected]?.rev ?? 0}`}
+                    hint={mixEditable ? mixText(mixField, mixes[selected]?.[mixField] ?? 0) : "—"}
                     value={mixToKnob(mixField, mixes[selected]?.[mixField] ?? 0)}
-                    onChange={(k) => setMixes((m) => setMixField(m, selected, mixField, mixFromKnob(mixField, k)))}
+                    onChange={(k) => mixEditable && setMixes((m) => setMixField(m, selected, mixField, mixFromKnob(mixField, k)))}
                   />
-                  <button type="button" className="rack-mini" aria-label={MODX_LABELS.dec} onClick={() => setMixes((m) => stepMixField(m, selected, mixField, -1))}>
+                  <button type="button" className="rack-mini" aria-label={MODX_LABELS.dec} onClick={() => mixEditable && setMixes((m) => stepMixField(m, selected, mixField, -1))}>
                     DEC
                   </button>
-                  <button type="button" className="rack-mini" aria-label={MODX_LABELS.inc} onClick={() => setMixes((m) => stepMixField(m, selected, mixField, 1))}>
+                  <button type="button" className="rack-mini" aria-label={MODX_LABELS.inc} onClick={() => mixEditable && setMixes((m) => stepMixField(m, selected, mixField, 1))}>
                     INC
                   </button>
                   <button type="button" className="rack-mini ml-auto" aria-label={MODX_LABELS.mixExit} onClick={() => setMixView(false)}>
@@ -945,6 +984,9 @@ export function ModxPage({ active }: { active: boolean }) {
                 </div>
                 <p className="rack-hint leading-snug">
                   แตะช่องแล้วหมุน DATA หรือกด INC / DEC · Pan L63–C–R63 · Rev Send 0–127 ส่งเข้ารีเวิร์บของร้าน (ไม่ใช่เอฟเฟกต์ของ Yamaha) · เสียงที่กดค้างเปลี่ยนตามทันที · SHIFT + SCENE เก็บค่าเมื่อ Memory Switch Mixing เป็น On
+                </p>
+                <p className="rack-hint leading-snug">
+                  Mixing 2: Cutoff และ Res ของแต่ละ Part เป็นค่าบวกลบ −64..+63 (Offset On ตามคู่มือ MODX M หน้า 100–101) ขยับฟิลเตอร์ของหน้านี้เอง ไม่ใช่ฟิลเตอร์ของ Yamaha · AN-X ขยับ CUTOFF / เรโซแนนซ์ · AWM2 ขยับฟิลเตอร์ BRIGHT (เปิดเกินเสียงที่อัดไว้ไม่ได้) และ Res ทำให้ยอดเสียงคมขึ้น · Part FM-X ในหน้านี้ไม่มีฟิลเตอร์ จึงเป็น — · ขยับมากน้อยแค่ไหนเป็นการอ่านของร้าน · เริ่มต้น 0 เสียงเหมือนเดิม · SHIFT + SCENE เก็บพร้อม Pan / Rev Send เมื่อ Memory Switch Mixing เป็น On · FEG Depth, Var Send, Dry Level ยังไม่มี
                 </p>
                 <p className="rack-hint leading-snug">
                   Kbd Ctrl Off = Part นั้นไม่มีเสียงจากคีย์ (คีย์บนจอ คีย์คอมพิวเตอร์ และคีย์บอร์ด USB) · แตะเพื่อสลับ On / Off · โน้ตที่กดค้างอยู่ดังต่อจนปล่อย · SHIFT + SCENE เก็บไว้ และ SCENE เรียกคืนเมื่อ Memory Switch Keyboard Control เป็น On · บนเครื่องอยู่ที่ Scene › Kbd Ctrl (คู่มือ MODX M หน้า 102) การวางไว้ในหน้า Mixing เป็นของร้าน · เริ่มต้น On ทุก Part เป็นของร้าน

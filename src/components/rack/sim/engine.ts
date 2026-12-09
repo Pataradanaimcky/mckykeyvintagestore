@@ -325,18 +325,21 @@ export class SimEngine {
     ch.attack = attack;
   }
 
-  setCutoff(part: number, cutoff: number) {
+  /** AN-X cutoff 0..1 and, when given, resonance 0..1 (S8j2d Mixing 2 Res). */
+  setCutoff(part: number, cutoff: number, res?: number) {
     const an = this.parts[part]?.an;
     if (!an) return;
-    an.settings = { ...an.settings, cutoff };
+    an.settings = res === undefined ? { ...an.settings, cutoff } : { ...an.settings, cutoff, res };
     an.voices.update(an.settings);
   }
 
   /** Knob 3 BRIGHT on an AWM2 part (S2d): 1 = open as recorded, 0 = darkest (src/lib/sim/sampler.ts brightCutoff). */
-  setBright(part: number, bright: number) {
+  setBright(part: number, bright: number, q?: number) {
     const tone = this.parts[part]?.tone;
     if (!tone) return;
     const t = this.ctx.currentTime;
+    // S8j2d: Mixing 2 Res sets the tone filter's Q; unchanged Q is left alone.
+    if (q !== undefined && Math.abs(tone.Q.value - q) > 1e-4) tone.Q.setTargetAtTime(q, t, 0.02);
     const hz = brightCutoff(bright, this.ctx.sampleRate / 2);
     tone.frequency.cancelScheduledValues(t);
     if (bright >= 1) tone.frequency.setValueAtTime(hz, t);

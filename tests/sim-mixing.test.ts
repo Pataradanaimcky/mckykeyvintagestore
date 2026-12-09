@@ -32,12 +32,13 @@ test("S8j2a: every Performance starts at Pan C and Rev Send 0, which is today's 
 });
 
 test("S8j2a: printed ranges Pan L63–C–R63 and Rev Send 0–127 (Operation Manual Ja B0 p. 100)", () => {
-  assert.deepEqual(MIX_BOUNDS, { pan: { min: -63, max: 63 }, rev: { min: 0, max: 127 } });
+  assert.deepEqual(MIX_BOUNDS.pan, { min: -63, max: 63 });
+  assert.deepEqual(MIX_BOUNDS.rev, { min: 0, max: 127 });
   let m = mixesOf(perf);
   m = setMixField(m, 1, "pan", -99);
   m = setMixField(m, 1, "rev", 300.4);
-  assert.deepEqual(m[1], { pan: -63, rev: 127 });
-  assert.deepEqual(m[0], { pan: 0, rev: 0 });
+  assert.deepEqual(m[1], { pan: -63, rev: 127, cutoff: 0, res: 0 });
+  assert.deepEqual(m[0], { pan: 0, rev: 0, cutoff: 0, res: 0 });
   m = stepMixField(m, 1, "pan", -1);
   assert.equal(m[1].pan, -63);
   m = stepMixField(m, 1, "rev", -1);
@@ -55,8 +56,8 @@ test("S8j2a: Pan shows L/C/R and DATA covers the whole range", () => {
   assert.equal(mixFromKnob("pan", 1), 63);
   assert.equal(mixFromKnob("rev", 1), 127);
   assert.equal(mixToKnob("pan", 0), 0.5);
-  assert.deepEqual(mixAudio({ pan: -63, rev: 127 }), { pan: -1, send: 1 });
-  assert.deepEqual(mixAudio({ pan: 63, rev: 0 }), { pan: 1, send: 0 });
+  assert.deepEqual(mixAudio({ pan: -63, rev: 127, cutoff: 0, res: 0 }), { pan: -1, send: 1 });
+  assert.deepEqual(mixAudio({ pan: 63, rev: 0, cutoff: 0, res: 0 }), { pan: 1, send: 0 });
 });
 
 test("S8j2a: default scenes leave Pan / Rev Send alone; SHIFT + SCENE stores them and SCENE recalls them", () => {
