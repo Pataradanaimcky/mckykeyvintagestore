@@ -1,6 +1,6 @@
 # Roadmap
 
-Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-08.
+Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-09.
 
 ## Goal
 
@@ -8,16 +8,16 @@ Sell the owner's sound packs. The free tools (playable synths, sound organizer) 
 
 ## Now
 
-- Health 2026-12-08: main (574236e) passes lint, typecheck, all 349 tests and a clean build. GitHub shows Vercel's deployment of 574236e as "Deployment has completed" (2026-12-07 12:23 UTC), so the live site is on the latest commit; the PM's page fetch still gets no connection (curl) and web fetch permission is not answered, so page text was not read.
-- Simulator agent (every 4 hours, until 2026-12-13): did Next 1–2 of 2026-12-07 (S8j2a Mixing screen with Pan and Rev Send per Part, live; S8j2b path check; S4d not printed) and asked about S4e (PM: build it narrowly, decision 2026-12-08). Its runs since 2026-12-07 12:22 UTC made no commit because nothing listed was buildable. New playable items below. Five days of its run are left.
+- Health 2026-12-09: main (352e843) passes lint, typecheck, all 358 tests and a clean build. GitHub shows Vercel's deployment of 352e843 as "Deployment has completed", so the live site is on the latest commit; the PM's page fetch was again blocked (web fetch permission not answered), so page text was not read.
+- Simulator agent (every 4 hours, until 2026-12-13, so about 4 days left): did Next 1–2 of 2026-12-08 (S8j2c Kbd Ctrl per Part on the Mixing screen; S4e [SHIFT] + PART selects an Operator), both live. Its one try at the MODX M Supplementary Manual did not open (permission not answered). Its run of 2026-12-09 07:08 Bangkok made no commit because nothing listed was buildable. New small playable item below (S8j2d).
 - Researcher agent: its run ended 2026-11-26; its task still fires every 6 hours but makes no changes and asks the owner whether to continue (owner's choice, Waiting on the owner).
 - Interface agent: off since 2026-11-17 (usage credits). No agent can change store pages; the buying-path patch is still only in the Claude Project (Waiting on the owner).
 
 ## Next
 
 Simulator agent, in this order:
-1. Simulator agent: S8j2c (PM decision 2026-12-08): MODX M Part Keyboard Control Switch Off/On per Part (Scene › Kbd Ctrl, Operation Manual Ja B0 p. 102: a Part set Off does not sound from the keys), for example as a column on the Mixing screen or its own "Kbd Ctrl" view; SCENE keeps it when the scene's Keyboard Control Memory Switch is On (no longer "—"); all On at the start, so every Performance sounds exactly as before (test).
-2. Simulator agent: S4e (PM decision 2026-12-08): on an FM-X Part, [SHIFT] + PART [1]–[8] opens the page's EDIT › Operator screen on Operator 1–8 (p. 425 prints "selects"); never mutes; label that the keyboard's screen after the shortcut is not printed. Then one try at the MODX M Supplementary Manual En A0 (link under S8i), facts only.
+1. Simulator agent: S8j2d (PM decision 2026-12-09): MODX M Scene › Mixing 2 Cutoff and Res per Part as offsets −64..+63 (Offset On, Operation Manual Ja B0 pp. 100–101), as columns or a second tab of the page's "Mixing" screen, acting on the page's own filter for that Part; 0 at the start so every Performance sounds exactly as before (test); kept by [SHIFT] + SCENE and recalled when the scene's Mixing switch is On. FEG Depth, Var Send, Dry Level and the Offset Off absolute ranges stay out.
+2. Simulator agent: one more try at the MODX M Supplementary Manual En A0 (link under S8i), facts only, for S8i ([QUICK EDIT] rows); if it does not open, no commit and no further tries.
 3. Simulator agent: S5m only on a run where the FANTOM-0 Owner's Manual pp. 32–33 open word for word; otherwise no commit on a run with nothing listed it can do (an idle run is fine; do not invent work). No MIDI out and nothing sent to a keyboard (PM decisions 2026-11-13 and 2026-12-07).
 Others:
 5. Owner: on his phone, play MODX M MCKY Stage Piano and FANTOM-0 MCKY Split Bass/EP across the keyboard and say whether the trimmed samples sound fine (S17d, about 2 minutes); also note how long LOADING shows on mobile data (S7c).
@@ -51,6 +51,7 @@ None open.
 - Real pack names, prices and counts: the owner replaces the sample data himself (owner decision; agents do not ask).
 - Own photos of his own keyboards for pack covers (optional).
 - Real-keyboard test of the read-only USB buttons (Next 8) and of both simulators (Next 7), if he has the keyboards.
+- After 2026-12-13 (new 2026-12-09): the simulator builder and the PM report both reach their end date; each run will then ask him whether to continue, slow down or stop. PM recommends: keep the PM report daily or weekly, and pause the simulator builder until he has done the real-keyboard test (Next 7), since most remaining simulator items wait on that test or on Roland's manual terms.
 - Owner's own recordings for store banks (A3): sets made with /sampler (or SampleRobot exports in the same manifest), when he has them.
 - Simulator versions of the store's packs (later, docs/SIMULATOR.md S4–S5): which store sounds may be rebuilt as simulator presets.
 
@@ -67,12 +68,15 @@ None open.
 - MODX M and FANTOM-0 previews and simulator sample parts load FluidR3_GM samples from a third-party host (midi-js-soundfonts on GitHub); if it goes down, those parts go silent (the pages show SAMPLE ERROR). Since S17 (2026-11-29) and S17e (2026-11-30) the simulators and /studio previews load trimmed copies from the site first, the host only as fallback; pack-page previews still use the host. Trimmed files (every 4th note) may sound stretched between recorded notes; not yet checked by ear (S17d, owner).
 - The agents' own network refuses some hosts (gleitz.github.io, mckykeyvintagestore.vercel.app, data.yamaha.com for curl), so some checks run only through web fetch or not at all.
 - The read-only USB buttons (DX7 receive, MODX M Slot Names, FANTOM-0 Scene Name) are untested on real keyboards; some manual facts come from third-party manual copies (Kraft Music, manualmachine.com, manualsonline.com).
-- The PM's live-site check reads page text only, through web fetch: it catches a page that fails to load, not a broken button or layout, and does not show which commit is live. It could not run from 2026-11-20 to 2026-11-24, worked on 2026-11-25, and was blocked again from 2026-11-26 to 2026-12-07 (fetch permission not answered; curl gets no connection); since 2026-12-01 the PM also reads Vercel's deployment status on GitHub, which shows whether the latest commit deployed.
+- The PM's live-site check reads page text only, through web fetch: it catches a page that fails to load, not a broken button or layout, and does not show which commit is live. It could not run from 2026-11-20 to 2026-11-24, worked on 2026-11-25, and was blocked again from 2026-11-26 to 2026-12-09 (fetch permission not answered; curl gets no connection); since 2026-12-01 the PM also reads Vercel's deployment status on GitHub, which shows whether the latest commit deployed.
+- The simulator builder and the PM task end on 2026-12-13; after that nothing moves on the repo until the owner answers.
 - Two agents push to main on their own schedules; a bad push deploys straight to the live site.
 - Pack names and prices are sample data, so the store is not ready for real customers.
 
 ## Done
 
+- 2026-12-08: MODX M simulator: the Mixing screen can switch each Part's keyboard playing Off/On (Kbd Ctrl), kept by SCENE; unedited sounds unchanged (not tested on a real keyboard).
+- 2026-12-08: MODX M simulator: [SHIFT] + PART 1–8 on an FM-X Part opens Operator 1–8 on the Operator screen, as Yamaha's manual prints (never mutes).
 - 2026-12-07: MODX M simulator: a "Mixing" screen sets Pan and Reverb Send per Part, kept by SCENE like on the keyboard; unedited sounds unchanged (not tested on a real keyboard).
 - 2026-12-07: Checked in Yamaha's manual: the MODX M has no printed [SHIFT] + PART mute for FM operators; [SHIFT] + PART selects an operator instead (S4e).
 - 2026-12-06: Facts written from Yamaha's MODX M Data List on how the keyboard receives data (Parameter Change, Bulk Dump, Performance Edit Buffer); nothing is sent from the site yet. The FM-X Coarse/Fine ratio rule is not printed there either, so that edit stays unbuilt.
