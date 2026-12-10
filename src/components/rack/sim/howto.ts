@@ -49,6 +49,16 @@ export const MODX_HOW_TO: HowToSection[] = [
       "ปุ่ม Motion Control › Super Knob ใต้จอ = หน้า Super Knob: ตั้ง Link, Value Left / Mid / Right ของ Knob 1–8 และ Mid Position",
       "KNOB: ASSIGN สลับ Knob 1–4 กับ 5–8 (กดแต่ละครั้งสลับไปอีกชุด เป็นการอ่านของร้าน)",
       "SCENE 1–8 เรียกค่าของ Part (ระดับเสียง MUTE และ Super Knob) · SHIFT แล้ว SCENE = เก็บ",
+      "ปุ่ม Scene ใต้จอ = หน้า Scene › Memory: Memory Switch Off / On ของ SCENE ที่เลือก · Off = กด SCENE แล้วส่วนนั้นไม่เปลี่ยน · ค่าเริ่มต้นเป็นของร้าน",
+    ],
+  },
+  {
+    heading: "Mixing",
+    lines: [
+      "ปุ่ม Mixing ใต้จอ (บนเครื่อง [PERFORMANCE (HOME)] → Mixing) แตะช่องของ Part แล้วหมุน DATA หรือกด INC / DEC",
+      "Mixing 1: Pan, Rev Send และ Kbd Ctrl (Off = Part นั้นไม่มีเสียงจากคีย์) · บนเครื่อง Kbd Ctrl อยู่ที่ Scene › Kbd Ctrl การวางไว้ตรงนี้เป็นของร้าน",
+      "Mixing 2: Cutoff และ Res ของแต่ละ Part เลื่อน −64..+63 · ขยับฟิลเตอร์มากน้อยแค่ไหนเป็นการอ่านของร้าน · Part FM-X ขึ้น —",
+      "SHIFT แล้ว SCENE เก็บค่า Mixing ไว้ด้วย · ค่าหายเมื่อเปลี่ยน Performance",
     ],
   },
   {
@@ -63,6 +73,7 @@ export const MODX_HOW_TO: HowToSection[] = [
     heading: "เสียงที่ได้ยิน",
     lines: [
       "Part ที่เป็น FM-X: เลือก PART แล้วกด EDIT › Operator › Level ใต้จอ แตะ Operator 1–8 แล้วหมุน DATA (Level 0–99)",
+      "Part ที่เป็น FM-X: SHIFT แล้ว PART 1–8 = เปิด Operator 1–8 (ไม่ MUTE) · หน้าจอนี้เป็นของร้าน",
       "Part ที่เป็น FM-X: EDIT › FM-X Settings ตั้ง Feedback 0–7 และเลือกอัลกอริทึมของร้าน 6 แบบ (ไม่ใช่ 88 แบบของ Yamaha)",
       "จำลองการทำงานแบบ MODX M ไม่ใช่เสียงจริงของเครื่อง Performance ทั้งหมดเป็นของร้าน ไม่ใช่เสียงโรงงาน",
       "ถ้าจอขึ้น SAMPLE ERROR กด \"โหลดเสียงอีกครั้ง\"",

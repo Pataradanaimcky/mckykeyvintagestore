@@ -41,3 +41,11 @@ test("store-made parts are said to be the store's reading", () => {
   assert.match(all(MODX_HOW_TO), /Split Point.*การอ่านของร้าน/);
   assert.match(all(FANTOM_HOW_TO), /Pad เลือก Scene \(ทางลัดของร้าน/);
 });
+
+test("MODX M fold covers Scene › Memory, Mixing 1 / 2 and SHIFT + PART on FM-X (S13b)", () => {
+  const text = all(MODX_HOW_TO);
+  assert.match(text, /Scene › Memory.*Memory Switch.*ค่าเริ่มต้นเป็นของร้าน/);
+  assert.match(text, /Mixing 1: Pan, Rev Send และ Kbd Ctrl.*เป็นของร้าน/);
+  assert.match(text, /Mixing 2: Cutoff และ Res.*−64\.\.\+63.*การอ่านของร้าน/);
+  assert.match(text, /SHIFT แล้ว PART 1–8 = เปิด Operator 1–8 \(ไม่ MUTE\)/);
+});
