@@ -1,6 +1,6 @@
 # Roadmap
 
-Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-10.
+Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-11.
 
 ## Goal
 
@@ -8,16 +8,16 @@ Sell the owner's sound packs. The free tools (playable synths, sound organizer) 
 
 ## Now
 
-- Health 2026-12-10: main (43dbc6a) passes lint, typecheck, all 362 tests and a clean build. GitHub shows Vercel's deployment of 43dbc6a as "Deployment has completed", so the live site is on the latest commit; the PM's page fetch was again blocked (web fetch permission not answered), so page text was not read.
-- Simulator agent (every 4 hours, until 2026-12-13, so about 3 days left): did Next 1 of 2026-12-09 (S8j2d, Cutoff and Res offsets on a "Mixing 2" tab), live. Its five runs since (2026-12-09 15:08 to 2026-12-10 07:08 Bangkok) made no commit: the Supplementary Manual try (old Next 2) gave nothing, and S5m waits on a manual. Its "วิธีเล่น" fold has not been updated since many MODX M screens were added (Scene › Memory, Mixing 1/2, Kbd Ctrl, [SHIFT] + PART on FM-X), so the next items are small wrap-up work for visitors (S13b, S7f below).
+- Health 2026-12-11: main (40c9854) passes lint, typecheck, all 363 tests and a clean build. GitHub shows Vercel's deployment of 40c9854 as "Deployment has completed", so the live site is on the latest commit; the PM's page fetch was again blocked (web fetch permission not answered), so page text was not read.
+- Simulator agent (every 4 hours, until 2026-12-13, so about 2 days left): did Next 1 of 2026-12-10 (S13b, the MODX M "วิธีเล่น" fold now covers Scene › Memory, Mixing 1/2 and [SHIFT] + PART on FM-X), live. Its five runs since (2026-12-10 15:08 to 2026-12-11 07:08 Bangkok) made no commit, and S7f (the 390px/1366px screen pass) left no trace in SIMULATOR.md, so the PM cannot tell whether it ran and found nothing. From today it writes the S7f result even when nothing is found, then a short end-of-run handover (PM decision 2026-12-11).
 - Researcher agent: its run ended 2026-11-26; its task still fires every 6 hours but makes no changes and asks the owner whether to continue (owner's choice, Waiting on the owner).
 - Interface agent: off since 2026-11-17 (usage credits). No agent can change store pages; the buying-path patch is still only in the Claude Project (Waiting on the owner).
 
 ## Next
 
 Simulator agent, in this order:
-1. Simulator agent: S13b (PM decision 2026-12-10): bring the MODX M "วิธีเล่น" fold (src/components/rack/sim/howto.ts) up to date with screens added since S13, one short Thai line each, from facts already in SIMULATOR.md: Scene › Memory switches, Mixing 1 (Pan, Rev Send, Kbd Ctrl) and Mixing 2 (Cutoff, Res offsets), [SHIFT] + PART on an FM-X Part opens Operator 1–8; say which parts are the store's reading. No sound change; text and its test only.
-2. Simulator agent: S7f (PM decision 2026-12-10): one pass over the MODX M page at 390px and 1366px with every screen opened in turn (Scene, Mixing 1/2, Super Knob, Split Job, Note/Velocity, EDIT › Operator, FM-X Settings): nothing overlaps, no sideways scroll, focus returns on EXIT, no console errors; fix only faults found, inside src/components/rack/sim; then the same quick pass on FANTOM-0. No commit if nothing is found (write the result in SIMULATOR.md only if something changed).
+1. Simulator agent: S7f (PM decision 2026-12-10, changed 2026-12-11): one pass over the MODX M page at 390px and 1366px with every screen opened in turn (Scene, Mixing 1/2, Super Knob, Split Job, Note/Velocity, EDIT › Operator, FM-X Settings), then the same quick pass on FANTOM-0: nothing overlaps, no sideways scroll, focus returns on EXIT, no console errors; fix only faults found, inside src/components/rack/sim. Always tick S7f in SIMULATOR.md with the date and what was checked, even if nothing was found (a docs-only commit is fine).
+2. Simulator agent: S19 (new, PM decision 2026-12-11): an end-of-run handover at the top of SIMULATOR.md, at most 15 lines in English: what each simulator page can do now, what is the store's reading, and which open items wait on the owner's real-keyboard test, on Roland's manual terms or on a manual that would not open. Docs only, facts already in SIMULATOR.md. Do it on the run after S7f, and no later than the last run on 2026-12-13.
 3. Simulator agent: S5m only on a run where the FANTOM-0 Owner's Manual pp. 32–33 open word for word; otherwise no commit on a run with nothing listed it can do (an idle run is fine; do not invent work). No MIDI out and nothing sent to a keyboard (PM decisions 2026-11-13 and 2026-12-07). No further tries at the MODX M Supplementary Manual.
 Others:
 5. Owner: on his phone, play MODX M MCKY Stage Piano and FANTOM-0 MCKY Split Bass/EP across the keyboard and say whether the trimmed samples sound fine (S17d, about 2 minutes); also note how long LOADING shows on mobile data (S7c).
@@ -75,6 +75,7 @@ None open.
 
 ## Done
 
+- 2026-12-10: MODX M simulator: the "วิธีเล่น" (how to play) fold now explains the Scene memory switches, the Mixing screen (Pan, Reverb, keyboard on/off, Cutoff/Res) and [SHIFT] + PART on FM-X parts.
 - 2026-12-09: MODX M simulator: the Mixing screen has a "Mixing 2" tab that moves each Part's Cutoff and Resonance up or down (−64..+63), kept by SCENE; unedited sounds unchanged (not tested on a real keyboard).
 - 2026-12-08: MODX M simulator: the Mixing screen can switch each Part's keyboard playing Off/On (Kbd Ctrl), kept by SCENE; unedited sounds unchanged (not tested on a real keyboard).
 - 2026-12-08: MODX M simulator: [SHIFT] + PART 1–8 on an FM-X Part opens Operator 1–8 on the Operator screen, as Yamaha's manual prints (never mutes).
