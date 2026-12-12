@@ -1,6 +1,6 @@
 # Roadmap
 
-Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-11.
+Kept by the project manager agent ("Mcky project manager"). See AGENTS.md, "Who decides". Last updated 2026-12-12.
 
 ## Goal
 
@@ -8,28 +8,27 @@ Sell the owner's sound packs. The free tools (playable synths, sound organizer) 
 
 ## Now
 
-- Health 2026-12-11: main (40c9854) passes lint, typecheck, all 363 tests and a clean build. GitHub shows Vercel's deployment of 40c9854 as "Deployment has completed", so the live site is on the latest commit; the PM's page fetch was again blocked (web fetch permission not answered), so page text was not read.
-- Simulator agent (every 4 hours, until 2026-12-13, so about 2 days left): did Next 1 of 2026-12-10 (S13b, the MODX M "วิธีเล่น" fold now covers Scene › Memory, Mixing 1/2 and [SHIFT] + PART on FM-X), live. Its five runs since (2026-12-10 15:08 to 2026-12-11 07:08 Bangkok) made no commit, and S7f (the 390px/1366px screen pass) left no trace in SIMULATOR.md, so the PM cannot tell whether it ran and found nothing. From today it writes the S7f result even when nothing is found, then a short end-of-run handover (PM decision 2026-12-11).
+- Health 2026-12-12: main (5bad6ea) passes lint, typecheck, all 363 tests and a clean build. GitHub shows Vercel's deployment of 5bad6ea as "Deployment has completed", so the live site is on the latest commit; the PM's page fetch was again blocked (web fetch permission not answered), so page text was not read.
+- Simulator agent (every 4 hours, until 2026-12-13, about 1 day left): did both items of 2026-12-11: S7f (390px/1366px pass over every MODX M and FANTOM-0 screen, nothing to fix, now recorded) and S19 (end-of-run handover at the top of SIMULATOR.md). Its run of 2026-12-12 07:08 Bangkok made no commit, as expected: what is left waits on the owner's test, Roland's manual terms or a manual. Its last runs stay idle unless S5m can be read (PM decision 2026-12-12).
 - Researcher agent: its run ended 2026-11-26; its task still fires every 6 hours but makes no changes and asks the owner whether to continue (owner's choice, Waiting on the owner).
 - Interface agent: off since 2026-11-17 (usage credits). No agent can change store pages; the buying-path patch is still only in the Claude Project (Waiting on the owner).
 
 ## Next
 
-Simulator agent, in this order:
-1. Simulator agent: S7f (PM decision 2026-12-10, changed 2026-12-11): one pass over the MODX M page at 390px and 1366px with every screen opened in turn (Scene, Mixing 1/2, Super Knob, Split Job, Note/Velocity, EDIT › Operator, FM-X Settings), then the same quick pass on FANTOM-0: nothing overlaps, no sideways scroll, focus returns on EXIT, no console errors; fix only faults found, inside src/components/rack/sim. Always tick S7f in SIMULATOR.md with the date and what was checked, even if nothing was found (a docs-only commit is fine).
-2. Simulator agent: S19 (new, PM decision 2026-12-11): an end-of-run handover at the top of SIMULATOR.md, at most 15 lines in English: what each simulator page can do now, what is the store's reading, and which open items wait on the owner's real-keyboard test, on Roland's manual terms or on a manual that would not open. Docs only, facts already in SIMULATOR.md. Do it on the run after S7f, and no later than the last run on 2026-12-13.
-3. Simulator agent: S5m only on a run where the FANTOM-0 Owner's Manual pp. 32–33 open word for word; otherwise no commit on a run with nothing listed it can do (an idle run is fine; do not invent work). No MIDI out and nothing sent to a keyboard (PM decisions 2026-11-13 and 2026-12-07). No further tries at the MODX M Supplementary Manual.
+Simulator agent, in this order (last day, until 2026-12-13):
+1. Simulator agent: S5m only on a run where the FANTOM-0 Owner's Manual pp. 32–33 open word for word; otherwise make no commit (an idle run is fine; do not invent work, no new features in the last day). No MIDI out and nothing sent to a keyboard (PM decisions 2026-11-13 and 2026-12-07). No further tries at the MODX M Supplementary Manual.
+2. Simulator agent: on its last run (2026-12-13), only if anything changed since S19, update the handover at the top of SIMULATOR.md (docs only); otherwise no commit.
 Others:
-5. Owner: on his phone, play MODX M MCKY Stage Piano and FANTOM-0 MCKY Split Bass/EP across the keyboard and say whether the trimmed samples sound fine (S17d, about 2 minutes); also note how long LOADING shows on mobile data (S7c).
-6. Owner: record a short test set of one MODX M sound on /sampler (USB to the computer, Chrome, defaults) and play it back on the MODX M simulator page with "โหลดชุดเสียงที่อัดเอง"; tells us whether USB audio works (A1e) and is the first step to store banks (A3).
-7. Owner: try both simulators with his MODX M and FANTOM-0 over USB in Chrome, using "ทดสอบกับเครื่องจริง" in docs/SIMULATOR.md (about 10 minutes). Step 10 settles the Split Point question (S1d). Add: on MODX M, press [QUICK EDIT] and note what Knobs 1–4 do in each lamp row TONE, FEG, AEG, EQ, FX, ARP/MSEQ (S8i; the manuals do not print it).
-8. Owner: 10-minute real-keyboard test of the /studio read-only buttons ("ทดสอบกับเครื่องจริง" in docs/STUDIO.md). It unblocks the researcher's remaining items (1a, 1d, 3d, 4f, 4h, 4o, 5b, 5e, 5h, 5k) and STUDIO.md 6.
-9. Needs a new task or the interface agent (owner's choice, Waiting on the owner): put the saved 2026-11-14 buying-path patch on main, then link pack pages to the matching simulator page (SIMULATOR.md S6, store part). The simulator and researcher agents do not touch store pages.
-10. Simulator agent, after the owner's listening check: if every 4th note sounds wrong, every 3rd only if still ≤ 20 MB, otherwise only acoustic_grand_piano, acoustic_bass, string_ensemble_1 on the site (S17d).
-11. Simulator agent, after the owner's USB test: S1d (Split Job corrections), S9 (pick a Performance on the real keyboard, documented messages only), S12b (send the edited Performance to the MODX M Performance Edit Buffer by Parameter Change only, off by default, behind a back-up-first confirmation; PM decision 2026-12-07).
-12. Simulator agent, after the owner answers on Roland's manuals: S0b, S5b, S5e, S5g, S5h, S8d, S10.
-13. Simulator agent, later: the rest of S3c once step 1 is written; A1b2 only if a real recording clicks at the loop.
-14. Researcher agent (if the owner continues it), later: STUDIO.md item 6 (other keyboards' sound lists), only after the owner's real-keyboard test.
+3. Owner: on his phone, play MODX M MCKY Stage Piano and FANTOM-0 MCKY Split Bass/EP across the keyboard and say whether the trimmed samples sound fine (S17d, about 2 minutes); also note how long LOADING shows on mobile data (S7c).
+4. Owner: record a short test set of one MODX M sound on /sampler (USB to the computer, Chrome, defaults) and play it back on the MODX M simulator page with "โหลดชุดเสียงที่อัดเอง"; tells us whether USB audio works (A1e) and is the first step to store banks (A3).
+5. Owner: try both simulators with his MODX M and FANTOM-0 over USB in Chrome, using "ทดสอบกับเครื่องจริง" in docs/SIMULATOR.md (about 10 minutes). Step 10 settles the Split Point question (S1d). Add: on MODX M, press [QUICK EDIT] and note what Knobs 1–4 do in each lamp row TONE, FEG, AEG, EQ, FX, ARP/MSEQ (S8i; the manuals do not print it).
+6. Owner: 10-minute real-keyboard test of the /studio read-only buttons ("ทดสอบกับเครื่องจริง" in docs/STUDIO.md). It unblocks the researcher's remaining items (1a, 1d, 3d, 4f, 4h, 4o, 5b, 5e, 5h, 5k) and STUDIO.md 6.
+7. Needs a new task or the interface agent (owner's choice, Waiting on the owner): put the saved 2026-11-14 buying-path patch on main, then link pack pages to the matching simulator page (SIMULATOR.md S6, store part). The simulator and researcher agents do not touch store pages.
+8. Simulator agent, after the owner's listening check: if every 4th note sounds wrong, every 3rd only if still ≤ 20 MB, otherwise only acoustic_grand_piano, acoustic_bass, string_ensemble_1 on the site (S17d).
+9. Simulator agent, after the owner's USB test: S1d (Split Job corrections), S9 (pick a Performance on the real keyboard, documented messages only), S12b (send the edited Performance to the MODX M Performance Edit Buffer by Parameter Change only, off by default, behind a back-up-first confirmation; PM decision 2026-12-07).
+10. Simulator agent, after the owner answers on Roland's manuals: S0b, S5b, S5e, S5g, S5h, S8d, S10.
+11. Simulator agent, later: the rest of S3c once step 1 is written; A1b2 only if a real recording clicks at the loop.
+12. Researcher agent (if the owner continues it), later: STUDIO.md item 6 (other keyboards' sound lists), only after the owner's real-keyboard test.
 
 ## Questions for the PM
 
@@ -50,8 +49,8 @@ None open.
 - Brand mark redraw (brand): PM recommends keeping the current logo and site icon.
 - Real pack names, prices and counts: the owner replaces the sample data himself (owner decision; agents do not ask).
 - Own photos of his own keyboards for pack covers (optional).
-- Real-keyboard test of the read-only USB buttons (Next 8) and of both simulators (Next 7), if he has the keyboards.
-- After 2026-12-13 (new 2026-12-09): the simulator builder and the PM report both reach their end date; each run will then ask him whether to continue, slow down or stop. PM recommends: keep the PM report daily or weekly, and pause the simulator builder until he has done the real-keyboard test (Next 7), since most remaining simulator items wait on that test or on Roland's manual terms.
+- Real-keyboard test of the read-only USB buttons (Next 6) and of both simulators (Next 5), if he has the keyboards.
+- After 2026-12-13 (new 2026-12-09): the simulator builder and the PM report both reach their end date; each run will then ask him whether to continue, slow down or stop. PM recommends: keep the PM report daily or weekly, and pause the simulator builder until he has done the real-keyboard test (Next 5), since most remaining simulator items wait on that test or on Roland's manual terms.
 - Owner's own recordings for store banks (A3): sets made with /sampler (or SampleRobot exports in the same manifest), when he has them.
 - Simulator versions of the store's packs (later, docs/SIMULATOR.md S4–S5): which store sounds may be rebuilt as simulator presets.
 
@@ -75,6 +74,8 @@ None open.
 
 ## Done
 
+- 2026-12-11: Both simulator pages checked at phone and desktop width with every screen opened: nothing overlapping, no sideways scroll, no errors; nothing to fix.
+- 2026-12-11: docs/SIMULATOR.md starts with a short handover: what the MODX M and FANTOM-0 pages can do now and what waits on the owner or a manual.
 - 2026-12-10: MODX M simulator: the "วิธีเล่น" (how to play) fold now explains the Scene memory switches, the Mixing screen (Pan, Reverb, keyboard on/off, Cutoff/Res) and [SHIFT] + PART on FM-X parts.
 - 2026-12-09: MODX M simulator: the Mixing screen has a "Mixing 2" tab that moves each Part's Cutoff and Resonance up or down (−64..+63), kept by SCENE; unedited sounds unchanged (not tested on a real keyboard).
 - 2026-12-08: MODX M simulator: the Mixing screen can switch each Part's keyboard playing Off/On (Kbd Ctrl), kept by SCENE; unedited sounds unchanged (not tested on a real keyboard).
